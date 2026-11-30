@@ -1,0 +1,185 @@
+{
+  "site": "http://127.0.0.1:8765/",
+  "checked_utc": "2026-11-30T08:10:00Z",
+  "findings": [
+    {
+      "n": 1,
+      "check": "waf-blocks-bot",
+      "severity": "High",
+      "title": "Claude's and Perplexity's search crawlers are refused by the server",
+      "urls": [
+        "http://127.0.0.1:8765/"
+      ],
+      "evidence": [
+        "evidence/bot-access.txt",
+        "evidence/robots-check.txt"
+      ]
+    },
+    {
+      "n": 2,
+      "check": "empty-shell",
+      "severity": "High",
+      "title": "The homepage is empty to crawlers that don't run JavaScript",
+      "urls": [
+        "http://127.0.0.1:8765/"
+      ],
+      "evidence": [
+        "evidence/onpage-summary.txt"
+      ]
+    },
+    {
+      "n": 3,
+      "check": "noindex-important-page",
+      "severity": "High",
+      "title": "Your best seller, the Brook, is hidden from search",
+      "urls": [
+        "http://127.0.0.1:8765/kettles/brook"
+      ],
+      "evidence": [
+        "evidence/onpage-summary.txt"
+      ]
+    },
+    {
+      "n": 4,
+      "check": "test-build-public",
+      "severity": "High",
+      "title": "A preview build with wrong prices is public and in the sitemap",
+      "urls": [
+        "http://127.0.0.1:8765/preview/"
+      ],
+      "evidence": [
+        "evidence/onpage-summary.txt"
+      ]
+    },
+    {
+      "n": 5,
+      "check": "unsupported-rating-markup",
+      "severity": "Medium",
+      "title": "Two products show the same 4.9 stars from 312 reviews",
+      "urls": [
+        "http://127.0.0.1:8765/kettles/brook",
+        "http://127.0.0.1:8765/kettles/fjord"
+      ],
+      "evidence": [
+        "evidence/onpage-summary.txt"
+      ]
+    },
+    {
+      "n": 6,
+      "check": "soft-404",
+      "severity": "Medium",
+      "title": "Unknown addresses return the homepage instead of not found",
+      "urls": [
+        "http://127.0.0.1:8765/this-page-should-404"
+      ],
+      "evidence": [
+        "evidence/onpage-summary.txt"
+      ]
+    },
+    {
+      "n": 7,
+      "check": "robots-blocks-training-bot",
+      "severity": "Medium",
+      "title": "OpenAI's training crawler is blocked: a decision for you",
+      "urls": [
+        "http://127.0.0.1:8765/robots.txt"
+      ],
+      "evidence": [
+        "evidence/robots-check.txt"
+      ]
+    },
+    {
+      "n": 8,
+      "check": "sitemap-broken-urls",
+      "severity": "Low",
+      "title": "The sitemap lists a page that doesn't exist",
+      "urls": [
+        "http://127.0.0.1:8765/kettles/discontinued"
+      ],
+      "evidence": [
+        "evidence/onpage-summary.txt"
+      ]
+    },
+    {
+      "n": 9,
+      "check": "broken-internal-links",
+      "severity": "Low",
+      "title": "The descaling article links to a missing kettle",
+      "urls": [
+        "http://127.0.0.1:8765/kettles/cascade"
+      ],
+      "evidence": [
+        "evidence/onpage-summary.txt"
+      ]
+    },
+    {
+      "n": 10,
+      "check": "duplicate-titles",
+      "severity": "Low",
+      "title": "The About and FAQ pages share one title",
+      "urls": [
+        "http://127.0.0.1:8765/about",
+        "http://127.0.0.1:8765/faq"
+      ],
+      "evidence": [
+        "evidence/onpage-summary.txt"
+      ]
+    },
+    {
+      "n": 11,
+      "check": "llms-txt-missing",
+      "severity": "Low",
+      "title": "There is no llms.txt",
+      "urls": [
+        "http://127.0.0.1:8765/llms.txt"
+      ],
+      "evidence": [
+        "evidence/onpage-summary.txt"
+      ]
+    },
+    {
+      "n": 12,
+      "check": "organization-schema-incomplete",
+      "severity": "Low",
+      "title": "Your Organization markup doesn't link to any profile",
+      "urls": [
+        "http://127.0.0.1:8765/about"
+      ],
+      "evidence": [
+        "evidence/onpage-summary.txt"
+      ]
+    }
+  ],
+  "fine": [
+    {
+      "check": "images-missing-alt",
+      "note": "3 of 3 images have alt text"
+    },
+    {
+      "check": "sitemap-missing",
+      "note": "sitemap.xml exists and robots.txt names it"
+    },
+    {
+      "check": "robots-blocks-search-bot",
+      "note": "no search crawler is disallowed by robots.txt"
+    },
+    {
+      "check": "structured-data-errors",
+      "note": "all JSON-LD parses; FAQ markup matches the page"
+    },
+    {
+      "check": "thin-authorship",
+      "note": "the article names its author and date"
+    }
+  ],
+  "not_run": [
+    {
+      "check": "ai-visibility-baseline",
+      "reason": "staging copy, not public; no answers captured"
+    },
+    {
+      "check": "slow-pages",
+      "reason": "a local staging copy says nothing about real load times"
+    }
+  ]
+}

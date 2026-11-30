@@ -14,9 +14,12 @@ single source of truth for them.
 | [`seo-geo`](skills/seo-geo) | A cited, dated knowledge base: technical SEO, entity & authority, content strategy, GEO, measurement, distribution playbooks. Read before making a judgment call, instead of answering from memory. |
 | [`topcited-api`](skills/topcited-api) | How to drive TopCited with the `topcited` CLI: install, sign-in, a command cheat-sheet, the agent contract (JSON, exit codes, `--wait`, `--dry-run`), and per-feature guides (when, why, what it costs, how it fails). |
 | [`visibility-workflow`](skills/visibility-workflow) | An eight-stage engagement that takes a brand from "no idea if we're visible" to a measured, improved baseline — using the two skills above. |
+| [`full-site-audit`](skills/full-site-audit) | An evidence-backed audit of a whole website for its owner or a prospect: crawl, crawler access per bot, entity and trust, ranked findings, a 30/60/90-day plan, and a report contract with a linter. Bundled stdlib-only scripts; no account needed. |
+| [`ai-visibility-baseline`](skills/ai-visibility-baseline) | How to measure what assistants and search engines say about a brand: three topics (sentiment, visibility, comparison), competitor selection, capturing answers, and counting them honestly. Works with TopCited or with answers you capture yourself. |
 
-Install all three. `visibility-workflow` orchestrates the other two and
-`topcited-api` defers SEO judgment to `seo-geo`; they reference each other by
+Install them together. `visibility-workflow` orchestrates `seo-geo` and
+`topcited-api`; `full-site-audit` uses `ai-visibility-baseline` and `seo-geo`;
+`topcited-api` defers SEO judgment to `seo-geo`. They reference each other by
 relative path, so they need to sit as siblings.
 
 ## Install
@@ -78,6 +81,8 @@ install at all — point it at a raw file and it will follow the links from ther
 https://raw.githubusercontent.com/TopCited/topcited-skills/main/skills/seo-geo/SKILL.md
 https://raw.githubusercontent.com/TopCited/topcited-skills/main/skills/topcited-api/SKILL.md
 https://raw.githubusercontent.com/TopCited/topcited-skills/main/skills/visibility-workflow/SKILL.md
+https://raw.githubusercontent.com/TopCited/topcited-skills/main/skills/full-site-audit/SKILL.md
+https://raw.githubusercontent.com/TopCited/topcited-skills/main/skills/ai-visibility-baseline/SKILL.md
 ```
 
 Each `SKILL.md` opens with YAML frontmatter (`name`, `description`) and a routing
@@ -90,7 +95,9 @@ Pin to a tag or commit SHA instead of `main` if you need the content to stay put
 
 ## Install the CLI and sign in
 
-`seo-geo` needs nothing. `topcited-api` and `visibility-workflow` drive TopCited
+`seo-geo` needs nothing, and `full-site-audit` needs only Python 3.
+`ai-visibility-baseline` uses TopCited when you have it, or answers you capture
+yourself. `topcited-api` and `visibility-workflow` drive TopCited
 through the `topcited` CLI:
 
 macOS, Linux:
@@ -142,6 +149,10 @@ skills/
   seo-geo/              SKILL.md + knowledge/
   topcited-api/         SKILL.md + references/
   visibility-workflow/  SKILL.md + stages/ + templates/
+  full-site-audit/      SKILL.md + references/ + scripts/ + templates/
+  ai-visibility-baseline/ SKILL.md + references/ + scripts/ + templates/
+evals/                  behavioral eval cases (claude plugin eval)
+tests/                  deterministic tests + the fixture site
 .claude-plugin/         Claude Code plugin + marketplace manifests
                         (url-marketplace.json: the same marketplace, installed
                         over HTTPS without Git)
@@ -150,6 +161,17 @@ skills/
 The API reference is the public OpenAPI spec at
 `https://api.topcited.ai/api/v1/openapi.public.json`; the guides under
 `topcited-api/references/` cover only what the CLI's `--help` can't.
+
+## Testing
+
+The skills are tested so they can't drift silently: deterministic checks on
+every PR (the audit scripts against a fixture site with planted defects, the
+report contract, grader calibration) and behavioral evals in Claude Code,
+with and without the skills, on a schedule. See [evals/README.md](evals/README.md).
+
+```bash
+python3 -m pip install pyyaml && python3 -m unittest discover -s tests
+```
 
 ## Contributing
 

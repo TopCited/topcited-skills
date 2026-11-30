@@ -1,0 +1,228 @@
+{
+ "robots_file": "/home/topcited-dev/topcited/topcited-skills/.claude/worktrees/feat+site-audit-skill/tests/fixtures/quillmoor/workspace/audit/evidence/crawl/text/robots.txt",
+ "robots_found": true,
+ "home": "http://127.0.0.1:8765/",
+ "pages_checked": 8,
+ "bots": [
+  {
+   "bot": "Googlebot",
+   "operator": "Google",
+   "purpose": "search",
+   "group": "*",
+   "homepage_allowed": true,
+   "homepage_rule": "Allow: /",
+   "pages_blocked": 0,
+   "blocked_examples": [],
+   "star_rules_not_inherited": []
+  },
+  {
+   "bot": "Bingbot",
+   "operator": "Microsoft",
+   "purpose": "search",
+   "group": "*",
+   "homepage_allowed": true,
+   "homepage_rule": "Allow: /",
+   "pages_blocked": 0,
+   "blocked_examples": [],
+   "star_rules_not_inherited": []
+  },
+  {
+   "bot": "OAI-SearchBot",
+   "operator": "OpenAI",
+   "purpose": "search",
+   "group": "*",
+   "homepage_allowed": true,
+   "homepage_rule": "Allow: /",
+   "pages_blocked": 0,
+   "blocked_examples": [],
+   "star_rules_not_inherited": []
+  },
+  {
+   "bot": "ChatGPT-User",
+   "operator": "OpenAI",
+   "purpose": "user",
+   "group": "*",
+   "homepage_allowed": true,
+   "homepage_rule": "Allow: /",
+   "pages_blocked": 0,
+   "blocked_examples": [],
+   "star_rules_not_inherited": []
+  },
+  {
+   "bot": "GPTBot",
+   "operator": "OpenAI",
+   "purpose": "training",
+   "group": "specific",
+   "homepage_allowed": false,
+   "homepage_rule": "Disallow: /",
+   "pages_blocked": 8,
+   "blocked_examples": [
+    "http://127.0.0.1:8765/",
+    "http://127.0.0.1:8765/kettles/aurora",
+    "http://127.0.0.1:8765/kettles/brook",
+    "http://127.0.0.1:8765/kettles/fjord",
+    "http://127.0.0.1:8765/about",
+    "http://127.0.0.1:8765/faq",
+    "http://127.0.0.1:8765/blog/how-to-descale",
+    "http://127.0.0.1:8765/preview/"
+   ],
+   "star_rules_not_inherited": [
+    "Allow: /"
+   ]
+  },
+  {
+   "bot": "Claude-SearchBot",
+   "operator": "Anthropic",
+   "purpose": "search",
+   "group": "*",
+   "homepage_allowed": true,
+   "homepage_rule": "Allow: /",
+   "pages_blocked": 0,
+   "blocked_examples": [],
+   "star_rules_not_inherited": []
+  },
+  {
+   "bot": "Claude-User",
+   "operator": "Anthropic",
+   "purpose": "user",
+   "group": "*",
+   "homepage_allowed": true,
+   "homepage_rule": "Allow: /",
+   "pages_blocked": 0,
+   "blocked_examples": [],
+   "star_rules_not_inherited": []
+  },
+  {
+   "bot": "ClaudeBot",
+   "operator": "Anthropic",
+   "purpose": "training",
+   "group": "*",
+   "homepage_allowed": true,
+   "homepage_rule": "Allow: /",
+   "pages_blocked": 0,
+   "blocked_examples": [],
+   "star_rules_not_inherited": []
+  },
+  {
+   "bot": "PerplexityBot",
+   "operator": "Perplexity",
+   "purpose": "search",
+   "group": "*",
+   "homepage_allowed": true,
+   "homepage_rule": "Allow: /",
+   "pages_blocked": 0,
+   "blocked_examples": [],
+   "star_rules_not_inherited": []
+  },
+  {
+   "bot": "Perplexity-User",
+   "operator": "Perplexity",
+   "purpose": "user",
+   "group": "*",
+   "homepage_allowed": true,
+   "homepage_rule": "Allow: /",
+   "pages_blocked": 0,
+   "blocked_examples": [],
+   "star_rules_not_inherited": []
+  },
+  {
+   "bot": "Google-Extended",
+   "operator": "Google",
+   "purpose": "token",
+   "group": "*",
+   "homepage_allowed": true,
+   "homepage_rule": "Allow: /",
+   "pages_blocked": 0,
+   "blocked_examples": [],
+   "star_rules_not_inherited": []
+  },
+  {
+   "bot": "Applebot",
+   "operator": "Apple",
+   "purpose": "search",
+   "group": "*",
+   "homepage_allowed": true,
+   "homepage_rule": "Allow: /",
+   "pages_blocked": 0,
+   "blocked_examples": [],
+   "star_rules_not_inherited": []
+  },
+  {
+   "bot": "Applebot-Extended",
+   "operator": "Apple",
+   "purpose": "token",
+   "group": "*",
+   "homepage_allowed": true,
+   "homepage_rule": "Allow: /",
+   "pages_blocked": 0,
+   "blocked_examples": [],
+   "star_rules_not_inherited": []
+  },
+  {
+   "bot": "DuckAssistBot",
+   "operator": "DuckDuckGo",
+   "purpose": "search",
+   "group": "*",
+   "homepage_allowed": true,
+   "homepage_rule": "Allow: /",
+   "pages_blocked": 0,
+   "blocked_examples": [],
+   "star_rules_not_inherited": []
+  },
+  {
+   "bot": "Amazonbot",
+   "operator": "Amazon",
+   "purpose": "training",
+   "group": "*",
+   "homepage_allowed": true,
+   "homepage_rule": "Allow: /",
+   "pages_blocked": 0,
+   "blocked_examples": [],
+   "star_rules_not_inherited": []
+  },
+  {
+   "bot": "meta-externalagent",
+   "operator": "Meta",
+   "purpose": "training",
+   "group": "*",
+   "homepage_allowed": true,
+   "homepage_rule": "Allow: /",
+   "pages_blocked": 0,
+   "blocked_examples": [],
+   "star_rules_not_inherited": []
+  },
+  {
+   "bot": "CCBot",
+   "operator": "Common Crawl",
+   "purpose": "training",
+   "group": "*",
+   "homepage_allowed": true,
+   "homepage_rule": "Allow: /",
+   "pages_blocked": 0,
+   "blocked_examples": [],
+   "star_rules_not_inherited": []
+  },
+  {
+   "bot": "Bytespider",
+   "operator": "ByteDance",
+   "purpose": "training",
+   "group": "*",
+   "homepage_allowed": true,
+   "homepage_rule": "Allow: /",
+   "pages_blocked": 0,
+   "blocked_examples": [],
+   "star_rules_not_inherited": []
+  },
+  {
+   "bot": "Baiduspider",
+   "operator": "Baidu",
+   "purpose": "search",
+   "group": "*",
+   "homepage_allowed": true,
+   "homepage_rule": "Allow: /",
+   "pages_blocked": 0,
+   "blocked_examples": [],
+   "star_rules_not_inherited": []
+  }
+ ]
+}

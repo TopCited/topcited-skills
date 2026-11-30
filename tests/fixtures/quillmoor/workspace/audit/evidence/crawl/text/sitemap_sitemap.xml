@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>http://127.0.0.1:8765/</loc></url>
+  <url><loc>http://127.0.0.1:8765/kettles/aurora</loc></url>
+  <url><loc>http://127.0.0.1:8765/kettles/brook</loc></url>
+  <url><loc>http://127.0.0.1:8765/kettles/fjord</loc></url>
+  <url><loc>http://127.0.0.1:8765/kettles/discontinued</loc></url>
+  <url><loc>http://127.0.0.1:8765/about</loc></url>
+  <url><loc>http://127.0.0.1:8765/faq</loc></url>
+  <url><loc>http://127.0.0.1:8765/blog/how-to-descale</loc></url>
+  <url><loc>http://127.0.0.1:8765/preview/</loc></url>
+</urlset>

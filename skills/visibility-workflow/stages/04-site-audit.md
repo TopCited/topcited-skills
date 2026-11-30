@@ -18,6 +18,10 @@ list in plain language."
   [topcited-api/references/seo-geo-analysis.md](../../topcited-api/references/seo-geo-analysis.md)
 
 ## Flow
+When the user wants a full, evidence-backed audit report, follow the
+`full-site-audit` skill ([../../full-site-audit/SKILL.md](../../full-site-audit/SKILL.md));
+its ranked findings become the rows of the improvement plan in step 4.
+
 1. Audit the site (`topcited audit run <url> --wait --yes`, which registers it
    on first use) — this costs 9 T-coins; state that before triggering.
 2. List the issues the crawl found (`topcited audit show <run>`).

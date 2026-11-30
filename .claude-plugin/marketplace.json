@@ -1,6 +1,6 @@
 {
   "name": "topcited",
-  "description": "TopCited skills for AI coding agents: SEO/GEO knowledge, the TopCited API, and a guided visibility workflow.",
+  "description": "TopCited skills for AI coding agents: SEO/GEO knowledge, the TopCited API, a guided visibility workflow, full site audits and AI-visibility baselines.",
   "owner": {
     "name": "TopCited",
     "url": "https://topcited.ai"
@@ -9,8 +9,8 @@
     {
       "name": "topcited-skills",
       "source": "./",
-      "description": "SEO/GEO knowledge, the TopCited API reference, and a guided visibility-improvement workflow, as Agent Skills.",
-      "version": "0.1.1",
+      "description": "SEO/GEO knowledge, the TopCited API reference, a guided visibility-improvement workflow, an evidence-backed full site audit and an AI-visibility baseline, as Agent Skills.",
+      "version": "0.2.0",
       "license": "MIT",
       "homepage": "https://github.com/TopCited/topcited-skills"
     }

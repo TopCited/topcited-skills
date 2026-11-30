@@ -1,0 +1,29 @@
+# on-page summary of http://127.0.0.1:8765/ (crawl 2026-11-30T07:50:57Z -> 2026-11-30T07:50:57Z)
+records 13 by status {'200': 10, '404': 3} | HTML 200 pages 8
+sitemap URLs 9 (truncated: False) | not 200: 1 | noindex in sitemap: 1 | indexable pages not in sitemap: 0
+homepage raw HTML: 0 words, title 'Quillmoor', H1 [], description MISSING, canonical MISSING, 0 internal links -> EMPTY SHELL to non-JS crawlers
+empty shells (0 words in raw HTML): 1 ['http://127.0.0.1:8765/']
+noindex pages: 1 ['http://127.0.0.1:8765/kettles/brook']
+canonical: self 6, other 0, none 2, multiple 0 | none: ['http://127.0.0.1:8765/', 'http://127.0.0.1:8765/preview/']
+titles: missing 0, duplicate groups 1
+   dup 'Quillmoor Kettles': ['http://127.0.0.1:8765/about', 'http://127.0.0.1:8765/faq']
+descriptions: missing 2, duplicate groups 0
+   missing: ['http://127.0.0.1:8765/', 'http://127.0.0.1:8765/preview/']
+h1: missing 1, duplicate groups 0
+   missing: ['http://127.0.0.1:8765/']
+JSON-LD types {'Product': 3, 'Organization': 1, 'FAQPage': 1, 'Article': 1} | parse errors 0
+aggregateRating on 2 page(s); identical values: [{'ratingValue': '4.9', 'reviewCount': '312', 'pages': 2}]
+Organization 'Quillmoor Kettles Ltd' on http://127.0.0.1:8765/about: sameAs NONE
+images 3, missing alt 0
+broken (>=400 or error, excluding probes): 2
+   404 http://127.0.0.1:8765/kettles/discontinued in_sitemap=True linked_from=[]
+   404 http://127.0.0.1:8765/kettles/cascade in_sitemap=False linked_from=['http://127.0.0.1:8765/blog/how-to-descale']
+internal links pointing at redirects: 0 []
+soft 404: YES, unknown URLs return 200
+probes:
+   200 http://127.0.0.1:8765/this-page-should-404-4b84b15b words=0 title='Quillmoor'
+   404 http://127.0.0.1:8765/llms.txt words=1 title='Not found'
+   200 http://127.0.0.1:8765/llms-full.txt words=0 title='Quillmoor'
+llms.txt: not a real file (status 404, HTML shell or 404)
+llms-full.txt: not a real file (status 200, HTML shell or 404)
+key URLs for bot/render checks: ['http://127.0.0.1:8765/', 'http://127.0.0.1:8765/kettles/aurora', 'http://127.0.0.1:8765/kettles/brook', 'http://127.0.0.1:8765/kettles/fjord']

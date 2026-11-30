@@ -1,0 +1,1 @@
+{"_comment": "Pinned with-skill scores; scripts/eval_summary.py fails CI when a case drops by more than the tolerance. Empty until the first reviewed CI run is pinned.", "cases": {}}

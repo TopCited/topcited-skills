@@ -1,0 +1,9 @@
+url,status,title,title_len,description_len,h1_count,h1,canonical_state,noindex,words,imgs,imgs_no_alt,jsonld_types,in_sitemap,inlinks,ms,bytes
+http://127.0.0.1:8765/,200,Quillmoor,9,0,0,,none,False,0,0,0,,True,6,2,247
+http://127.0.0.1:8765/kettles/aurora,200,"Aurora Copper Kettle, 1.2 L | Quillmoor Kettles",47,129,1,"Aurora Copper Kettle, 1.2 L",self,False,85,1,0,Product,True,6,1,1762
+http://127.0.0.1:8765/kettles/brook,200,"Brook Copper Kettle, 1.8 L | Quillmoor Kettles",46,106,1,"Brook Copper Kettle, 1.8 L",self,True,49,1,0,Product,True,6,1,1492
+http://127.0.0.1:8765/kettles/fjord,200,"Fjord Copper Kettle, 0.8 L | Quillmoor Kettles",46,91,1,"Fjord Copper Kettle, 0.8 L",self,False,42,1,0,Product,True,6,1,1395
+http://127.0.0.1:8765/about,200,Quillmoor Kettles,17,80,1,About Quillmoor Kettles,self,False,42,0,0,Organization,True,6,1,1239
+http://127.0.0.1:8765/faq,200,Quillmoor Kettles,17,91,1,Frequently asked questions,self,False,81,0,0,FAQPage,True,6,1,1766
+http://127.0.0.1:8765/blog/how-to-descale,200,How to descale a copper kettle | Quillmoor Kettles,50,106,1,How to descale a copper kettle,self,False,92,0,0,Article,True,6,1,1520
+http://127.0.0.1:8765/preview/,200,Quillmoor (preview build),25,0,1,Quillmoor Kettles (preview),none,False,27,0,0,,True,0,1,409

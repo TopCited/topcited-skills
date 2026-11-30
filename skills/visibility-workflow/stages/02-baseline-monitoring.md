@@ -9,6 +9,11 @@ ChatGPT. In a few weeks you'll see exactly how much this improved."
 - Create query set, add queries, trigger the first run — [topcited-api/references/monitoring.md](../../topcited-api/references/monitoring.md)
 
 ## Flow
+The `ai-visibility-baseline` skill
+([../../ai-visibility-baseline/SKILL.md](../../ai-visibility-baseline/SKILL.md))
+has the prompt design (three topics, competitor selection) and the rules
+for reading and counting answers; use it alongside the steps below.
+
 1. Derive 10–20 candidate queries from the brand brief: a mix of what-they-sell
    searches ("espresso machines for home baristas"), comparison searches
    ("X vs Y"), and "best X for Y" searches. Mark each as a search query or an

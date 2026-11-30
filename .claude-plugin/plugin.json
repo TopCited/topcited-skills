@@ -1,7 +1,7 @@
 {
   "name": "topcited-skills",
-  "description": "SEO/GEO knowledge, the TopCited API reference, and a guided visibility-improvement workflow — as Agent Skills.",
-  "version": "0.1.1",
+  "description": "SEO/GEO knowledge, the TopCited API reference, a guided visibility-improvement workflow, an evidence-backed full site audit and an AI-visibility baseline — as Agent Skills.",
+  "version": "0.2.0",
   "author": {
     "name": "TopCited",
     "url": "https://topcited.ai"
@@ -9,5 +9,5 @@
   "homepage": "https://github.com/TopCited/topcited-skills",
   "repository": "https://github.com/TopCited/topcited-skills",
   "license": "MIT",
-  "keywords": ["seo", "geo", "aeo", "topcited", "visibility", "llm-search"]
+  "keywords": ["seo", "geo", "aeo", "topcited", "visibility", "llm-search", "site-audit", "ai-visibility"]
 }

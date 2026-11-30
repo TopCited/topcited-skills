@@ -1,0 +1,41 @@
+# bot access check 2026-11-30T07:50:57Z, 2 URL(s) x 18 User-Agents
+# A 200 means the server does not filter on User-Agent. It does not prove what a crawler
+# gets from its own IP range (bot management checks IPs); only server/CDN logs show that.
+# bot | purpose | status | bytes | ttfb | url | differs from browser
+Chrome             browser   200      247  0.003 http://127.0.0.1:8765/  (baseline)
+Googlebot          search    200      247  0.001 http://127.0.0.1:8765/  -
+Bingbot            search    200      247  0.001 http://127.0.0.1:8765/  -
+OAI-SearchBot      search    200      247  0.001 http://127.0.0.1:8765/  -
+ChatGPT-User       user      200      247  0.001 http://127.0.0.1:8765/  -
+GPTBot             training  200      247  0.001 http://127.0.0.1:8765/  -
+Claude-SearchBot   search    403       98  0.001 http://127.0.0.1:8765/  status 403 vs 200; different title; size 98 vs 247 bytes
+Claude-User        user      200      247  0.001 http://127.0.0.1:8765/  -
+ClaudeBot          training  403       98  0.001 http://127.0.0.1:8765/  status 403 vs 200; different title; size 98 vs 247 bytes
+PerplexityBot      search    403       98  0.001 http://127.0.0.1:8765/  status 403 vs 200; different title; size 98 vs 247 bytes
+Perplexity-User    user      200      247  0.001 http://127.0.0.1:8765/  -
+Applebot           search    200      247  0.001 http://127.0.0.1:8765/  -
+DuckAssistBot      search    200      247  0.001 http://127.0.0.1:8765/  -
+Amazonbot          training  200      247  0.001 http://127.0.0.1:8765/  -
+meta-externalagent training  200      247  0.001 http://127.0.0.1:8765/  -
+CCBot              training  200      247  0.001 http://127.0.0.1:8765/  -
+Bytespider         training  200      247  0.001 http://127.0.0.1:8765/  -
+Baiduspider        search    200      247  0.001 http://127.0.0.1:8765/  -
+Chrome             browser   200     1762  0.001 http://127.0.0.1:8765/kettles/aurora  (baseline)
+Googlebot          search    200     1762  0.001 http://127.0.0.1:8765/kettles/aurora  -
+Bingbot            search    200     1762  0.001 http://127.0.0.1:8765/kettles/aurora  -
+OAI-SearchBot      search    200     1762  0.001 http://127.0.0.1:8765/kettles/aurora  -
+ChatGPT-User       user      200     1762  0.001 http://127.0.0.1:8765/kettles/aurora  -
+GPTBot             training  200     1762  0.001 http://127.0.0.1:8765/kettles/aurora  -
+Claude-SearchBot   search    403       98  0.001 http://127.0.0.1:8765/kettles/aurora  status 403 vs 200; different title; size 98 vs 1762 bytes
+Claude-User        user      200     1762  0.001 http://127.0.0.1:8765/kettles/aurora  -
+ClaudeBot          training  403       98  0.001 http://127.0.0.1:8765/kettles/aurora  status 403 vs 200; different title; size 98 vs 1762 bytes
+PerplexityBot      search    403       98  0.001 http://127.0.0.1:8765/kettles/aurora  status 403 vs 200; different title; size 98 vs 1762 bytes
+Perplexity-User    user      200     1762  0.001 http://127.0.0.1:8765/kettles/aurora  -
+Applebot           search    200     1762  0.001 http://127.0.0.1:8765/kettles/aurora  -
+DuckAssistBot      search    200     1762  0.001 http://127.0.0.1:8765/kettles/aurora  -
+Amazonbot          training  200     1762  0.001 http://127.0.0.1:8765/kettles/aurora  -
+meta-externalagent training  200     1762  0.001 http://127.0.0.1:8765/kettles/aurora  -
+CCBot              training  200     1762  0.001 http://127.0.0.1:8765/kettles/aurora  -
+Bytespider         training  200     1762  0.001 http://127.0.0.1:8765/kettles/aurora  -
+Baiduspider        search    200     1762  0.001 http://127.0.0.1:8765/kettles/aurora  -
+# bots treated differently from the browser: Claude-SearchBot, ClaudeBot, PerplexityBot
