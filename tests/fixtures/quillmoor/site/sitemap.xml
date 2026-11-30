@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>{{BASE}}/</loc></url>
+  <url><loc>{{BASE}}/kettles/aurora</loc></url>
+  <url><loc>{{BASE}}/kettles/brook</loc></url>
+  <url><loc>{{BASE}}/kettles/fjord</loc></url>
+  <url><loc>{{BASE}}/kettles/discontinued</loc></url>
+  <url><loc>{{BASE}}/about</loc></url>
+  <url><loc>{{BASE}}/faq</loc></url>
+  <url><loc>{{BASE}}/blog/how-to-descale</loc></url>
+  <url><loc>{{BASE}}/preview/</loc></url>
+</urlset>

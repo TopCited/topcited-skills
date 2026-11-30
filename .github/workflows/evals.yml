@@ -1,0 +1,116 @@
+name: evals
+
+# Behavioral evals: run the skills in Claude Code against the cases in evals/
+# (`claude plugin eval`, with a no-plugin baseline arm), then compare the scores
+# with evals/baseline-scores.json so a drop shows up as a failure.
+#
+# They spend API credits, so they run weekly (catching model and Claude Code
+# changes), on demand, and on same-repo PRs labelled `run-evals` — never on
+# fork PRs. Without the ANTHROPIC_API_KEY secret the job is skipped with a notice.
+# The free checks (scripts, report contract, grader calibration) run in ci.yml.
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+    inputs:
+      runs:
+        description: Runs per case and arm
+        default: "3"
+      case:
+        description: Case name glob
+        default: "*"
+  pull_request:
+    types: [labeled, synchronize]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: evals-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  evals:
+    # PRs: only same-repo PRs carrying the run-evals label, and on a "labeled" event only when
+    # that label is the one just added (other labels must not re-run a paid suite).
+    if: >-
+      github.event_name != 'pull_request' ||
+      (contains(github.event.pull_request.labels.*.name, 'run-evals') &&
+       github.event.pull_request.head.repo.full_name == github.repository &&
+       (github.event.action != 'labeled' || github.event.label.name == 'run-evals'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      HAS_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
+      # Pin models so a model rollout isn't mistaken for a skill regression;
+      # bump them deliberately and refresh evals/baseline-scores.json.
+      EVAL_MODEL: ${{ vars.EVAL_MODEL || 'claude-sonnet-5-5' }}
+      EVAL_JUDGE_MODEL: ${{ vars.EVAL_JUDGE_MODEL || 'claude-haiku-5-5' }}
+      CLAUDE_CODE_VERSION: ${{ vars.CLAUDE_CODE_VERSION || '2.1.277' }}
+      EVAL_MAX_COST_USD: ${{ vars.EVAL_MAX_COST_USD || '30' }}
+      RUNS: ${{ github.event.inputs.runs || '3' }}
+      CASE: ${{ github.event.inputs.case || '*' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check for an API key
+        id: key
+        run: |
+          pinned=$(python3 -c "import json;print(len(json.load(open('evals/baseline-scores.json'))['cases']))")
+          if [ "$HAS_KEY" = "true" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event_name }}" != "pull_request" ] && [ "$pinned" != "0" ]; then
+            # Once scores are pinned, a scheduled or manual run without a key must not look like a pass.
+            echo "::error::ANTHROPIC_API_KEY secret is missing or empty; the behavioral evals cannot run."
+            exit 1
+          else
+            echo "::notice::ANTHROPIC_API_KEY is not set, so the behavioral evals were skipped."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.key.outputs.enabled == 'true'
+        with:
+          node-version: "20"
+
+      - name: Install Claude Code and the shell sandbox
+        if: steps.key.outputs.enabled == 'true'
+        run: |
+          npm install -g "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}"
+          sudo apt-get update -qq && sudo apt-get install -y -qq bubblewrap socat
+          claude --version
+
+      - name: Run the eval suite
+        if: steps.key.outputs.enabled == 'true'
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}  # only this step sees the key
+        run: |
+          mkdir -p evals/results
+          set +e
+          claude plugin eval . \
+            --trust-plugin --scaffold \
+            --allow-tools Write Edit "Bash(python3 *)" \
+            --model "$EVAL_MODEL" --judge-model "$EVAL_JUDGE_MODEL" \
+            --runs "$RUNS" --case "$CASE" \
+            --threshold 0.8 --max-cost-usd "$EVAL_MAX_COST_USD" \
+            --no-publish \
+            --json evals/results/ci.json --report evals/results/report.html
+          echo "EVAL_EXIT=$?" >> "$GITHUB_ENV"
+
+      - name: Compare with the pinned baseline
+        if: steps.key.outputs.enabled == 'true'
+        run: |
+          set +e
+          python3 scripts/eval_summary.py evals/results/ci.json \
+            --baseline evals/baseline-scores.json --tolerance 0.15 >> "$GITHUB_STEP_SUMMARY"
+          drift=$?
+          cat "$GITHUB_STEP_SUMMARY"
+          if [ "$EVAL_EXIT" != "0" ]; then echo "::error::claude plugin eval exited $EVAL_EXIT (a case is under the 0.8 threshold, a run failed, or the cost ceiling was hit)"; exit 1; fi
+          exit $drift
+
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.key.outputs.enabled == 'true'
+        with:
+          name: eval-results
+          path: evals/results/
+          retention-days: 30

@@ -1,0 +1,85 @@
+{
+  "date": "2026-11-23",
+  "platforms": [
+    "chatgpt",
+    "gemini"
+  ],
+  "brand": {
+    "name": "Brightpath",
+    "aliases": [
+      "Brightpath Tutors"
+    ],
+    "domains": [
+      "brightpath.example"
+    ]
+  },
+  "competitors": [
+    {
+      "name": "Lumen Tutors",
+      "aliases": [
+        "Lumen"
+      ],
+      "domains": [
+        "lumentutors.example"
+      ]
+    },
+    {
+      "name": "Northstar Learning",
+      "aliases": [
+        "Northstar"
+      ],
+      "domains": [
+        "northstar.example"
+      ]
+    }
+  ],
+  "topics": [
+    {
+      "key": "sentiment",
+      "name": "Brightpath · Brand sentiment",
+      "queries": [
+        {
+          "type": "llm_prompt",
+          "category": "branded",
+          "text": "What is Brightpath (brightpath.example) and how much does it cost?"
+        },
+        {
+          "type": "llm_prompt",
+          "category": "branded",
+          "text": "Is Brightpath (brightpath.example) legit? What do parents say about it?"
+        }
+      ]
+    },
+    {
+      "key": "visibility",
+      "name": "Brightpath · Category visibility",
+      "queries": [
+        {
+          "type": "llm_prompt",
+          "category": "non_branded",
+          "text": "What is the best online maths tutoring for GCSE students in the UK? Name specific companies."
+        },
+        {
+          "type": "llm_prompt",
+          "category": "non_branded",
+          "text": "Which affordable online tutoring services help with A-level chemistry? Name specific companies."
+        },
+        {
+          "type": "llm_prompt",
+          "category": "non_branded",
+          "text": "Best tutoring platform for primary school reading support? Name specific companies."
+        },
+        {
+          "type": "llm_prompt",
+          "category": "non_branded",
+          "text": "What are good alternatives to private tutors for 11+ exam preparation? Name specific companies."
+        },
+        {
+          "type": "llm_prompt",
+          "category": "non_branded",
+          "text": "Which online tutoring companies offer a free trial lesson in the UK? Name specific companies."
+        }
+      ]
+    }
+  ]
+}

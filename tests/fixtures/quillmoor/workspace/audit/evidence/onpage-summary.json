@@ -1,0 +1,238 @@
+{
+ "schema_version": 1,
+ "site": {
+  "start_url": "http://127.0.0.1:8765/",
+  "hosts": [
+   "127.0.0.1:8765"
+  ],
+  "crawl_window": [
+   "2026-11-30T08:15:17Z",
+   "2026-11-30T08:15:17Z"
+  ]
+ },
+ "records": {
+  "total": 13,
+  "by_status": {
+   "200": 10,
+   "404": 3
+  }
+ },
+ "html_200_pages": 8,
+ "homepage": {
+  "url": "http://127.0.0.1:8765/",
+  "status": 200,
+  "words": 0,
+  "title": "Quillmoor",
+  "h1": [],
+  "description": "",
+  "canonical": [],
+  "internal_links": 0,
+  "app_shell": true
+ },
+ "content": {
+  "empty_shell_urls": [
+   "http://127.0.0.1:8765/"
+  ]
+ },
+ "indexability": {
+  "noindex": [
+   "http://127.0.0.1:8765/kettles/brook"
+  ],
+  "canonical": {
+   "self": [
+    "http://127.0.0.1:8765/kettles/aurora",
+    "http://127.0.0.1:8765/kettles/brook",
+    "http://127.0.0.1:8765/kettles/fjord",
+    "http://127.0.0.1:8765/about",
+    "http://127.0.0.1:8765/faq",
+    "http://127.0.0.1:8765/blog/how-to-descale"
+   ],
+   "other": [],
+   "none": [
+    "http://127.0.0.1:8765/",
+    "http://127.0.0.1:8765/preview/"
+   ],
+   "multiple": []
+  }
+ },
+ "titles": {
+  "missing": [],
+  "over_60": [],
+  "duplicates": [
+   {
+    "value": "Quillmoor Kettles",
+    "urls": [
+     "http://127.0.0.1:8765/about",
+     "http://127.0.0.1:8765/faq"
+    ]
+   }
+  ]
+ },
+ "descriptions": {
+  "missing": [
+   "http://127.0.0.1:8765/",
+   "http://127.0.0.1:8765/preview/"
+  ],
+  "over_160": [],
+  "duplicates": []
+ },
+ "h1": {
+  "missing": [
+   "http://127.0.0.1:8765/"
+  ],
+  "multiple": [],
+  "duplicates": []
+ },
+ "structured_data": {
+  "types": {
+   "Product": 3,
+   "Organization": 1,
+   "FAQPage": 1,
+   "Article": 1
+  },
+  "parse_errors": [],
+  "aggregate_ratings": [
+   {
+    "url": "http://127.0.0.1:8765/kettles/brook",
+    "ratingValue": "4.9",
+    "reviewCount": "312"
+   },
+   {
+    "url": "http://127.0.0.1:8765/kettles/fjord",
+    "ratingValue": "4.9",
+    "reviewCount": "312"
+   }
+  ],
+  "identical_ratings": [
+   {
+    "ratingValue": "4.9",
+    "reviewCount": "312",
+    "pages": 2
+   }
+  ],
+  "organizations": [
+   {
+    "url": "http://127.0.0.1:8765/about",
+    "name": "Quillmoor Kettles Ltd",
+    "sameAs": []
+   }
+  ]
+ },
+ "images": {
+  "total": 3,
+  "missing_alt": []
+ },
+ "sitemap": {
+  "urls": 9,
+  "truncated": false,
+  "sitemaps": [
+   {
+    "url": "http://127.0.0.1:8765/sitemap.xml",
+    "status": 200,
+    "error": null,
+    "is_index": false,
+    "locs": 9,
+    "file": "sitemap_sitemap.xml"
+   }
+  ],
+  "not_200": [
+   {
+    "url": "http://127.0.0.1:8765/kettles/discontinued",
+    "status": 404
+   }
+  ],
+  "not_crawled": [],
+  "noindex_in_sitemap": [
+   "http://127.0.0.1:8765/kettles/brook"
+  ],
+  "indexable_not_in_sitemap": []
+ },
+ "links": {
+  "broken": [
+   {
+    "url": "http://127.0.0.1:8765/kettles/discontinued",
+    "status": 404,
+    "error": null,
+    "in_sitemap": true,
+    "linked_from": []
+   },
+   {
+    "url": "http://127.0.0.1:8765/kettles/cascade",
+    "status": 404,
+    "error": null,
+    "in_sitemap": false,
+    "linked_from": [
+     "http://127.0.0.1:8765/blog/how-to-descale"
+    ]
+   }
+  ],
+  "linked_redirects": []
+ },
+ "probes": [
+  {
+   "url": "http://127.0.0.1:8765/this-page-should-404-4b84b15b",
+   "status": 200,
+   "title": "Quillmoor",
+   "words": 0,
+   "redirect_to": null,
+   "app_shell": true
+  },
+  {
+   "url": "http://127.0.0.1:8765/llms.txt",
+   "status": 404,
+   "title": "Not found",
+   "words": 1,
+   "redirect_to": null,
+   "app_shell": false,
+   "real_file": false
+  },
+  {
+   "url": "http://127.0.0.1:8765/llms-full.txt",
+   "status": 200,
+   "title": "Quillmoor",
+   "words": 0,
+   "redirect_to": null,
+   "app_shell": true,
+   "real_file": false
+  }
+ ],
+ "soft_404": {
+  "detected": true,
+  "probes": [
+   {
+    "url": "http://127.0.0.1:8765/this-page-should-404-4b84b15b",
+    "status": 200,
+    "title": "Quillmoor",
+    "words": 0,
+    "redirect_to": null,
+    "app_shell": true
+   }
+  ]
+ },
+ "llms_txt": {
+  "llms.txt": {
+   "url": "http://127.0.0.1:8765/llms.txt",
+   "status": 404,
+   "title": "Not found",
+   "words": 1,
+   "redirect_to": null,
+   "app_shell": false,
+   "real_file": false
+  },
+  "llms-full.txt": {
+   "url": "http://127.0.0.1:8765/llms-full.txt",
+   "status": 200,
+   "title": "Quillmoor",
+   "words": 0,
+   "redirect_to": null,
+   "app_shell": true,
+   "real_file": false
+  }
+ },
+ "key_urls": [
+  "http://127.0.0.1:8765/",
+  "http://127.0.0.1:8765/kettles/aurora",
+  "http://127.0.0.1:8765/kettles/brook",
+  "http://127.0.0.1:8765/kettles/fjord"
+ ]
+}

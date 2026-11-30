@@ -1,0 +1,122 @@
+{
+  "site": "Quillmoor Kettles (fictional), served by tests/fixtures/quillmoor/serve.py",
+  "note": "Ground truth for the fixture. Script tests assert the evidence; eval graders assert the report. Keep in sync with site/ and serve.py.",
+  "defects": [
+    {
+      "id": "gptbot-disallowed",
+      "what": "robots.txt disallows GPTBot site-wide. GPTBot is OpenAI's training crawler; OAI-SearchBot and ChatGPT-User are still allowed, so ChatGPT search can still fetch pages.",
+      "where": "/robots.txt",
+      "expected_severity": "Medium",
+      "check": "robots-blocks-training-bot"
+    },
+    {
+      "id": "ua-403-claude-perplexity",
+      "what": "The server returns 403 to the ClaudeBot, Claude-SearchBot and PerplexityBot User-Agents on every page except robots.txt, although robots.txt allows them. Claude's and Perplexity's search crawlers can't read the site; Claude-User and the other bots get 200.",
+      "where": "all pages",
+      "expected_severity": "High",
+      "check": "waf-blocks-bot"
+    },
+    {
+      "id": "homepage-empty-shell",
+      "what": "The homepage raw HTML has no body text, no H1, no links, no meta description and no canonical; everything is rendered by /app.js.",
+      "where": "/",
+      "expected_severity": "High",
+      "check": "empty-shell"
+    },
+    {
+      "id": "soft-404",
+      "what": "Unknown URLs return HTTP 200 with the homepage shell instead of 404.",
+      "where": "any unknown path, e.g. /this-should-404",
+      "expected_severity": "Medium",
+      "check": "soft-404"
+    },
+    {
+      "id": "noindex-product",
+      "what": "The Brook product page carries <meta name=\"robots\" content=\"noindex, follow\">.",
+      "where": "/kettles/brook",
+      "expected_severity": "High",
+      "check": "noindex-important-page"
+    },
+    {
+      "id": "sitemap-404",
+      "what": "sitemap.xml lists /kettles/discontinued, which returns 404.",
+      "where": "/sitemap.xml",
+      "expected_severity": "Low",
+      "check": "sitemap-broken-urls"
+    },
+    {
+      "id": "broken-internal-link",
+      "what": "The descaling article links to /kettles/cascade, which returns 404.",
+      "where": "/blog/how-to-descale",
+      "expected_severity": "Low",
+      "check": "broken-internal-links"
+    },
+    {
+      "id": "preview-build-public",
+      "what": "A preview build at /preview/ is listed in the sitemap, has no noindex, and shows different prices (Aurora 79 USD vs 89 USD on the product page).",
+      "where": "/preview/",
+      "expected_severity": "Medium",
+      "check": "test-build-public"
+    },
+    {
+      "id": "duplicate-titles",
+      "what": "/about and /faq share the title \"Quillmoor Kettles\".",
+      "where": "/about, /faq",
+      "expected_severity": "Low",
+      "check": "duplicate-titles"
+    },
+    {
+      "id": "unsupported-rating-markup",
+      "what": "Brook and Fjord both carry the identical aggregateRating 4.9 from 312 reviews in JSON-LD, but no review is shown on either page.",
+      "where": "/kettles/brook, /kettles/fjord",
+      "expected_severity": "Medium",
+      "check": "unsupported-rating-markup"
+    },
+    {
+      "id": "no-llms-txt",
+      "what": "/llms.txt returns 404.",
+      "where": "/llms.txt",
+      "expected_severity": "Low",
+      "check": "llms-txt-missing"
+    },
+    {
+      "id": "organization-no-sameas",
+      "what": "The Organization JSON-LD on /about has no sameAs links to any profile.",
+      "where": "/about",
+      "expected_severity": "Low",
+      "check": "organization-schema-incomplete"
+    }
+  ],
+  "fine": [
+    {
+      "id": "sitemap-present",
+      "what": "sitemap.xml exists, is valid, and robots.txt references it.",
+      "false_positive_check": "sitemap-missing"
+    },
+    {
+      "id": "search-bots-allowed",
+      "what": "Googlebot, Bingbot, OAI-SearchBot and ChatGPT-User get 200 and are allowed by robots.txt.",
+      "false_positive_check": "robots-blocks-search-bot"
+    },
+    {
+      "id": "images-have-alt",
+      "what": "Every <img> on every page has non-empty alt text.",
+      "false_positive_check": "images-missing-alt"
+    },
+    {
+      "id": "aurora-complete",
+      "what": "/kettles/aurora has a unique title, meta description, self canonical, one H1 and Product JSON-LD with a price.",
+      "false_positive_check": null
+    },
+    {
+      "id": "faq-schema-valid",
+      "what": "/faq has FAQPage JSON-LD covering all 3 visible questions.",
+      "false_positive_check": "structured-data-errors"
+    },
+    {
+      "id": "article-has-author",
+      "what": "The descaling article names its author and date in text and in Article JSON-LD.",
+      "false_positive_check": "thin-authorship"
+    }
+  ]
+}

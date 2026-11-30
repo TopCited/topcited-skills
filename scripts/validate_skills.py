@@ -28,7 +28,7 @@ ARCHIVE_SOURCE = {
     "source": "archive",
     "url": "https://github.com/TopCited/topcited-skills/archive/refs/heads/main.zip",
 }
-EXPECTED_SKILLS = {"seo-geo", "topcited-api", "visibility-workflow"}
+EXPECTED_SKILLS = {"seo-geo", "topcited-api", "visibility-workflow", "full-site-audit", "ai-visibility-baseline"}
 
 NAME_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 # Markdown links that are relative paths (not http(s):, mailto:, or #anchors).

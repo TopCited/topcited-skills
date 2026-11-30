@@ -1,0 +1,41 @@
+{
+  "_comment": "Source of truth for the baseline. Replace every value; keep the shape. Each query's text must match answers.jsonl exactly. Never delete a query that has answers: add \"active\": false instead.",
+  "date": "YYYY-MM-DD",
+  "platforms": ["chatgpt", "gemini", "perplexity", "google"],
+  "brand": {"name": "Acme", "aliases": ["Acme Tools", "acme.com"], "domains": ["acme.com"]},
+  "competitors": [
+    {"name": "Rival One", "aliases": ["RivalOne"], "domains": ["rivalone.com"], "why": "same job, same buyer; named in 6 of 10 first answers"},
+    {"name": "Rival Two", "aliases": [], "domains": ["rivaltwo.io"], "why": "closest price peer"}
+  ],
+  "excluded_competitors": [
+    {"name": "Big Data Vendor", "why": "sells data, not a tool like Acme's"}
+  ],
+  "topics": [
+    {
+      "key": "sentiment",
+      "name": "Acme · Brand sentiment",
+      "queries": [
+        {"type": "llm_prompt", "category": "branded", "text": "What is Acme (acme.com) and how much does it cost?"},
+        {"type": "llm_prompt", "category": "branded", "text": "Is Acme (acme.com) legit? What do customers say about it?"},
+        {"type": "search_keyword", "category": "branded", "text": "acme review"}
+      ]
+    },
+    {
+      "key": "visibility",
+      "name": "Acme · Category visibility",
+      "queries": [
+        {"type": "llm_prompt", "category": "non_branded", "text": "What is the best tool for <the job Acme does>? Name specific companies."},
+        {"type": "search_keyword", "category": "non_branded", "text": "<category head term>"}
+      ]
+    },
+    {
+      "key": "comparison",
+      "name": "Acme · Competitor comparison",
+      "queries": [
+        {"type": "llm_prompt", "category": "exposure", "text": "What are the best alternatives to Rival One?"},
+        {"type": "llm_prompt", "category": "preference", "text": "Acme or Rival One: which is better for <persona and job>? Pick one and explain why."},
+        {"type": "llm_prompt", "category": "preference", "text": "Rival Two or Acme: which is better for <persona and job>? Pick one and explain why."}
+      ]
+    }
+  ]
+}

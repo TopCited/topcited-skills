@@ -1,0 +1,8 @@
+# Large or sensitive audit byproducts. Commit crawl.jsonl.gz instead of crawl.jsonl when it's big.
+*.log
+**/cookies.txt
+**/*.har
+# Malicious payloads found during a compromise check: commit their sha256, never the file.
+audit/evidence/**/payload-*
+__pycache__/
+node_modules/

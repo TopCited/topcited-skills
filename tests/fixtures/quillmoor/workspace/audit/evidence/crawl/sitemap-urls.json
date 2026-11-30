@@ -1,0 +1,11 @@
+[
+ "http://127.0.0.1:8765/",
+ "http://127.0.0.1:8765/kettles/aurora",
+ "http://127.0.0.1:8765/kettles/brook",
+ "http://127.0.0.1:8765/kettles/fjord",
+ "http://127.0.0.1:8765/kettles/discontinued",
+ "http://127.0.0.1:8765/about",
+ "http://127.0.0.1:8765/faq",
+ "http://127.0.0.1:8765/blog/how-to-descale",
+ "http://127.0.0.1:8765/preview/"
+]

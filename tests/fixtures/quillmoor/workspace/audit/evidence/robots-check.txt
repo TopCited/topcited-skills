@@ -1,0 +1,21 @@
+# robots.txt verdicts (found), 8 URL(s) checked
+# bot | purpose | group used | homepage | pages blocked | deciding rule
+Googlebot          search   *         allowed     0/8    Allow: /
+Bingbot            search   *         allowed     0/8    Allow: /
+OAI-SearchBot      search   *         allowed     0/8    Allow: /
+ChatGPT-User       user     *         allowed     0/8    Allow: /
+GPTBot             training specific  BLOCKED     8/8    Disallow: /
+Claude-SearchBot   search   *         allowed     0/8    Allow: /
+Claude-User        user     *         allowed     0/8    Allow: /
+ClaudeBot          training *         allowed     0/8    Allow: /
+PerplexityBot      search   *         allowed     0/8    Allow: /
+Perplexity-User    user     *         allowed     0/8    Allow: /
+Google-Extended    token    *         allowed     0/8    Allow: /
+Applebot           search   *         allowed     0/8    Allow: /
+Applebot-Extended  token    *         allowed     0/8    Allow: /
+DuckAssistBot      search   *         allowed     0/8    Allow: /
+Amazonbot          training *         allowed     0/8    Allow: /
+meta-externalagent training *         allowed     0/8    Allow: /
+CCBot              training *         allowed     0/8    Allow: /
+Bytespider         training *         allowed     0/8    Allow: /
+Baiduspider        search   *         allowed     0/8    Allow: /
