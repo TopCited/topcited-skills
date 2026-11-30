@@ -24,16 +24,17 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from evidence_io import crawl_meta, crawl_records  # noqa: E402
+
 PROBE_404_MARK = "this-page-should-404"
 
 
 def canon(url: str) -> str:
-    """Normalize for comparison: lowercase scheme/host, drop a trailing slash (not on '/')."""
+    """Normalize for comparison the way crawl.py does: lowercase scheme/host, no fragment.
+    The path is kept exactly: /a and /a/ are different URLs to search engines."""
     p = urlsplit(url)
-    path = p.path or "/"
-    if len(path) > 1 and path.endswith("/"):
-        path = path[:-1]
-    return urlunsplit((p.scheme.lower(), p.netloc.lower(), path, p.query, ""))
+    return urlunsplit((p.scheme.lower(), p.netloc.lower(), p.path or "/", p.query, ""))
 
 
 def jsonld_items(blocks: list) -> list[dict]:
@@ -71,9 +72,9 @@ def main() -> int:
     crawl = Path(args.crawl_dir)
     out = Path(args.out) if args.out else crawl.parent
     out.mkdir(parents=True, exist_ok=True)
-    recs = [json.loads(l) for l in (crawl / "crawl.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
-    meta = json.loads((crawl / "crawl-meta.json").read_text()) if (crawl / "crawl-meta.json").is_file() else {}
-    sitemap = json.loads((crawl / "sitemap-urls.json").read_text()) if (crawl / "sitemap-urls.json").is_file() else []
+    recs = crawl_records(crawl)
+    meta = crawl_meta(crawl)
+    sitemap = json.loads((crawl / "sitemap-urls.json").read_text(encoding="utf-8")) if (crawl / "sitemap-urls.json").is_file() else []
     sitemap_set = {canon(u) for u in sitemap}
     by_url = {canon(r["url"]): r for r in recs}
 
@@ -81,9 +82,9 @@ def main() -> int:
     probes = [r for r in recs if r.get("is_probe")]
 
     def noindex(r: dict) -> bool:
-        metas = " ".join(r.get("robots") or []).lower()
-        header = (r.get("headers") or {}).get("x-robots-tag", "").lower()
-        return "noindex" in metas or "noindex" in header
+        values = " ".join(r.get("robots") or []).lower() + " " + (r.get("headers") or {}).get("x-robots-tag", "").lower()
+        tokens = {t.strip() for t in values.replace(";", ",").replace(":", ",").split(",")}
+        return "noindex" in values or "none" in tokens
 
     # inlinks (internal, resolved)
     inlinks: dict[str, set[str]] = defaultdict(set)
@@ -143,8 +144,10 @@ def main() -> int:
     broken = []
     for r in recs:
         st = r.get("status")
-        if (st is None or st >= 400) and not r.get("is_probe"):
-            srcs = sorted(inlinks.get(canon(r["url"]), set()))
+        srcs = sorted(inlinks.get(canon(r["url"]), set()))
+        in_sm = canon(r["url"]) in sitemap_set
+        user_seed = r.get("found_from") == "seed:user" and not srcs and not in_sm
+        if (st is None or st >= 400) and not r.get("is_probe") and not user_seed:
             broken.append({"url": r["url"], "status": st, "error": r.get("error"),
                            "in_sitemap": canon(r["url"]) in sitemap_set, "linked_from": srcs[:50]})
     linked_redirects = [{"url": r["url"], "status": r["status"], "to": r.get("redirect_to"),
@@ -152,8 +155,9 @@ def main() -> int:
                         for r in recs if r.get("status") and 300 <= r["status"] < 400 and inlinks.get(canon(r["url"]))]
 
     # sitemap vs crawl
-    sm_not_200 = [{"url": u, "status": (by_url.get(canon(u)) or {}).get("status")} for u in sitemap
-                  if (by_url.get(canon(u)) or {}).get("status") != 200]
+    sm_not_200 = [{"url": u, "status": by_url[canon(u)].get("status")} for u in sitemap
+                  if canon(u) in by_url and by_url[canon(u)].get("status") != 200]
+    sm_not_crawled = [u for u in sitemap if canon(u) not in by_url]
     sm_noindex = [r["url"] for r in pages if canon(r["url"]) in sitemap_set and noindex(r)]
     indexable_not_in_sm = [r["url"] for r in pages if canon(r["url"]) not in sitemap_set and not noindex(r)]
 
@@ -161,7 +165,9 @@ def main() -> int:
     probe_rows = [{"url": r["url"], "status": r.get("status"), "title": first(r.get("title")),
                    "words": r.get("word_count"), "redirect_to": r.get("redirect_to"),
                    "app_shell": r.get("app_shell")} for r in probes]
-    soft404 = [p for p in probe_rows if PROBE_404_MARK in p["url"] and p["status"] == 200]
+    home_canon = canon(meta["start_url"]) if meta.get("start_url") else None
+    soft404 = [p for p in probe_rows if PROBE_404_MARK in p["url"] and (
+        p["status"] == 200 or (p["redirect_to"] and canon(p["redirect_to"]) == home_canon))]
     llms = {p["url"].rsplit("/", 1)[-1]: p for p in probe_rows if p["url"].endswith((".txt",))}
     for p in llms.values():
         p["real_file"] = p["status"] == 200 and not p.get("title")  # an HTML shell is not an llms.txt
@@ -201,7 +207,8 @@ def main() -> int:
                             "organizations": orgs},
         "images": {"total": imgs_total, "missing_alt": missing_alt},
         "sitemap": {"urls": len(sitemap), "truncated": meta.get("sitemap_truncated", False),
-                    "sitemaps": meta.get("sitemaps", []), "not_200": sm_not_200, "noindex_in_sitemap": sm_noindex,
+                    "sitemaps": meta.get("sitemaps", []), "not_200": sm_not_200, "not_crawled": sm_not_crawled,
+                    "noindex_in_sitemap": sm_noindex,
                     "indexable_not_in_sitemap": indexable_not_in_sm},
         "links": {"broken": broken, "linked_redirects": linked_redirects},
         "probes": probe_rows,
@@ -210,7 +217,7 @@ def main() -> int:
         "key_urls": list(dict.fromkeys(([home] if home else []) + empty_shell[:3] +
                                        [r["url"] for r in sorted(pages, key=lambda r: -len(inlinks.get(canon(r["url"]), ())))][:4])),
     }
-    (out / "onpage-summary.json").write_text(json.dumps(summary, indent=1, ensure_ascii=False))
+    (out / "onpage-summary.json").write_text(json.dumps(summary, indent=1, ensure_ascii=False), encoding="utf-8")
 
     with open(out / "pages.csv", "w", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh)
@@ -230,7 +237,8 @@ def main() -> int:
     L = [f"# on-page summary of {home} (crawl {s['site']['crawl_window'][0]} -> {s['site']['crawl_window'][1]})",
          f"records {s['records']['total']} by status {s['records']['by_status']} | HTML 200 pages {s['html_200_pages']}",
          f"sitemap URLs {s['sitemap']['urls']} (truncated: {s['sitemap']['truncated']}) | not 200: {len(s['sitemap']['not_200'])} "
-         f"| noindex in sitemap: {len(sm_noindex)} | indexable pages not in sitemap: {len(indexable_not_in_sm)}"]
+         f"| noindex in sitemap: {len(sm_noindex)} | indexable pages not in sitemap: {len(indexable_not_in_sm)}"
+         + (f" | not crawled (page cap or other host): {len(sm_not_crawled)}" if sm_not_crawled else "")]
     if s["homepage"]:
         h = s["homepage"]
         L.append(f"homepage raw HTML: {h['words']} words, title {h['title']!r}, H1 {h['h1']}, description "
@@ -257,7 +265,7 @@ def main() -> int:
     for b in broken[:20]:
         L.append(f"   {b['status']} {b['url']} in_sitemap={b['in_sitemap']} linked_from={b['linked_from'][:3]}")
     L.append(f"internal links pointing at redirects: {len(linked_redirects)} {linked_redirects[:5]}")
-    L.append(f"soft 404: {'YES, unknown URLs return 200' if soft404 else 'no'}")
+    L.append(f"soft 404: {'YES, unknown URLs return 200 or redirect to the homepage' if soft404 else 'no'}")
     L.append("probes:")
     for p in probe_rows:
         L.append(f"   {p['status']} {p['url']} words={p['words']} title={p['title']!r}"
@@ -265,7 +273,7 @@ def main() -> int:
     for name, p in llms.items():
         L.append(f"{name}: {'present' if p.get('real_file') else 'not a real file (status ' + str(p['status']) + ', HTML shell or 404)'}")
     L.append(f"key URLs for bot/render checks: {s['key_urls']}")
-    (out / "onpage-summary.txt").write_text("\n".join(L) + "\n")
+    (out / "onpage-summary.txt").write_text("\n".join(L) + "\n", encoding="utf-8")
     print("\n".join(L))
     return 0
 

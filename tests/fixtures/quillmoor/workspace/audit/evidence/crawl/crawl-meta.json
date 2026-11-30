@@ -1,11 +1,13 @@
 {
  "schema_version": 1,
  "start_url": "http://127.0.0.1:8765/",
+ "requested_url": "http://127.0.0.1:8765/",
+ "start_redirects": [],
  "hosts": [
   "127.0.0.1:8765"
  ],
- "started_utc": "2026-11-30T07:50:57Z",
- "finished_utc": "2026-11-30T07:50:57Z",
+ "started_utc": "2026-11-30T08:15:17Z",
+ "finished_utc": "2026-11-30T08:15:17Z",
  "records": 13,
  "by_status": {
   "200": 10,
@@ -34,7 +36,6 @@
  "sitemap_truncated": false,
  "args": {
   "url": "http://127.0.0.1:8765/",
-  "out": "/home/topcited-dev/topcited/topcited-skills/.claude/worktrees/feat+site-audit-skill/tests/fixtures/quillmoor/workspace/audit/evidence/crawl",
   "host": [],
   "sitemap": [],
   "seed": [],

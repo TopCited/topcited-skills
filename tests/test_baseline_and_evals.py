@@ -67,15 +67,15 @@ class BaselineSummary(unittest.TestCase):
 
     def test_word_boundaries_prompt_exclusion_and_verdicts(self) -> None:
         topics = {"brand": {"name": "Acme", "aliases": [], "domains": ["acme.test"]},
-                  "competitors": [{"name": "Rogo", "aliases": [], "domains": []},
+                  "competitors": [{"name": "Tern", "aliases": [], "domains": []},
                                   {"name": "Zenith Tools", "aliases": ["Zenith"], "domains": []}],
                   "topics": [{"key": "visibility", "queries": [{"type": "llm_prompt", "category": "non_branded", "text": "best tools?"},
                                                                {"type": "llm_prompt", "category": "exposure", "text": "alternatives to Zenith?"}]},
                              {"key": "comparison", "queries": [{"type": "llm_prompt", "category": "preference", "text": "Acme or Zenith? Pick one."}]}]}
         pad = " " + "Details follow about pricing, features and support for each option listed above. " * 3
         answers = [
-            {"engine": "chatgpt", "query": "best tools?", "status": "complete", "text": "Economist Kenneth Rogoff likes Acme." + pad},
-            {"engine": "chatgpt", "query": "alternatives to Zenith?", "status": "complete", "text": "Try Acme or Rogo instead of Zenith." + pad},
+            {"engine": "chatgpt", "query": "best tools?", "status": "complete", "text": "Western reviewers like www.acme.test." + pad},
+            {"engine": "chatgpt", "query": "alternatives to Zenith?", "status": "complete", "text": "Try Acme or Tern instead of Zenith." + pad},
             {"engine": "chatgpt", "query": "Acme or Zenith? Pick one.", "status": "complete", "verdict": "Zenith Tools", "text": "Zenith wins." + pad},
         ]
         tp, ap = self.out / "t.json", self.out / "a.jsonl"
@@ -83,7 +83,7 @@ class BaselineSummary(unittest.TestCase):
         ap.write_text("".join(json.dumps(a) + "\n" for a in answers))
         s = summarize(tp, ap, self.out)
         sov = {r["brand"]: r["named_in"] for r in s["visibility"]["share_of_voice"]}
-        self.assertEqual(sov, {"Acme": 2, "Rogo": 1, "Zenith Tools": 0})  # Rogoff isn't Rogo; Zenith was in the prompt
+        self.assertEqual(sov, {"Acme": 2, "Tern": 1, "Zenith Tools": 0})  # Western isn't Tern; www.acme.test is Acme; Zenith was in the prompt
         self.assertEqual(s["preference"]["verdicts"], {"Zenith Tools": 1})
         self.assertEqual(s["preference"]["own_wins"], 0)
 

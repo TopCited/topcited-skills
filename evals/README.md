@@ -21,8 +21,11 @@ Claude Code that makes them worse shows up as a failure instead of drift.
 | `trigger-audit`, `trigger-baseline` | Plain requests that never name a skill | the right skill fires |
 | `trigger-negative` | A one-line SEO question | neither audit skill fires; the answer is right |
 
-Answer keys (`tests/fixtures/quillmoor/truth.json`, the graders) live outside
-`skills/`, so the agent under test can't read them.
+Answer keys (`tests/fixtures/quillmoor/truth.json`, the golden report, the
+graders) live outside `skills/`, and an eval run only grants reads inside its
+own workspace, so the agent under test can't open them. They do ship with
+the plugin (its source is the repo root), so don't reuse these fixtures as a
+blind test for an agent that can browse the installed plugin folder.
 
 ## Run
 
@@ -53,7 +56,9 @@ judge by hand.
 ## Drift
 
 `evals.yml` pins the agent model, the judge model and the Claude Code
-version, fails when any case scores under 0.8, and compares each case with
+version (repository variables `EVAL_MODEL`, `EVAL_JUDGE_MODEL`,
+`CLAUDE_CODE_VERSION`), skips with a notice until the `ANTHROPIC_API_KEY`
+secret exists and fails a scheduled run without it once scores are pinned, fails when any case scores under 0.8, and compares each case with
 `baseline-scores.json`: a with-skill score more than 0.15 below its pinned
 score, or a case where the skill used to help and no longer does, fails the
 run. When a change is intended (a new model, a stricter grader), review a

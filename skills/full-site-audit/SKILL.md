@@ -30,7 +30,7 @@ in the evidence folder, so anyone can re-check it.
    those assistants' answers. Never conflate them.
 6. **Report what's fine.** Credit what works, with numbers, so nobody
    "fixes" it.
-7. **Honest denominators.** "Named in 2 of 19 usable answers", with what was
+7. **Honest denominators.** "Named in 3 of 20 usable answers", with what was
    excluded and why. Measurement-tool failures are disclosed, never hidden.
 8. **The owner's decisions stay theirs.** Compliance listings, spec
    conflicts, ownership or data-source disclosure, training-bot policy,
@@ -59,7 +59,7 @@ workspace root; `S` is this skill's `scripts/` folder.
    *not run* — rule 2.
 4. **Crawl and summarize** (universal):
    ```bash
-   python3 $S/crawl.py https://www.example.com/ --out audit/evidence/crawl   # add --host for each extra host
+   python3 $S/crawl.py https://www.example.com/ --out audit/evidence/crawl   # --host for each extra host (shop, docs)
    python3 $S/onpage.py audit/evidence/crawl --out audit/evidence
    python3 $S/robots_check.py audit/evidence/crawl --out audit/evidence
    python3 $S/bot_access.py <key_urls from onpage-summary.json> --out audit/evidence
@@ -87,9 +87,10 @@ workspace root; `S` is this skill's `scripts/` folder.
    ```bash
    python3 $S/lint_report.py audit/YYYY-MM-DD-full-site-audit.md
    ```
-10. **Package.** Fill the README's re-run block; gzip `crawl.jsonl` if it's
-    large; never commit cookies, credentials or malicious payloads
-    (hash them instead). [references/field-notes.md](references/field-notes.md)
+10. **Package.** Fill the README's re-run block. If `crawl.jsonl` is too big
+    to commit (tens of MB), commit `crawl.jsonl.gz` instead: the scripts read
+    either, and the report cites the `evidence/crawl/` folder. Never commit
+    cookies, credentials or malicious payloads (hash them instead). [references/field-notes.md](references/field-notes.md)
     has the traps that cost past audits time.
 
 ## What each script gives you

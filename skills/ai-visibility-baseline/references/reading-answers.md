@@ -21,19 +21,20 @@ punctuation or look like a wall as SUSPECT; re-read them.
   directories)? Those are the pages to win mentions on.
 - What does it get wrong (prices, owner, location, features)?
 - Branded: the verdict and the reasons given ("no independent reviews",
-  "residential address") — each reason maps to a fix.
+  "no physical address") — each reason maps to a fix.
 - Preference: who it picks, and why. Set `verdict`.
 
 ## Counting
 
-- Usable = `complete`. Per engine: "ChatGPT: 12 of 12 usable; Gemini: 11 of
-  12 (one cut off twice)".
-- **Mention rate**: answers naming the brand ÷ usable non-branded answers,
-  per engine and overall.
+- Usable = `complete`. Per engine: "ChatGPT: 10 of 10 usable; Gemini: 8 of
+  10 (two cut off)".
+- **Mention rate**: answers naming the brand ÷ usable unprompted answers
+  (the visibility topic plus the exposure prompts: none of them names the
+  brand), per engine and overall.
 - **Share of voice**: answers naming each brand ÷ the sum of those counts
   over all tracked brands. Say which definition you use; when an alias is
-  broad (a rival called "Perplexity Finance" with alias "Perplexity"), its
-  number is an upper bound — say so.
+  broad (a rival called "Atlas Search" with the alias "Atlas"), its number
+  is an upper bound — say so.
 - Brands named only because the prompt named them are excluded.
 - If an engine favours its own product in head-to-heads, report it per
   engine and flag it.

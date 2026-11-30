@@ -138,11 +138,94 @@ class AuditScriptsOnFixture(unittest.TestCase):
         committed = json.loads((FIXTURE / "workspace" / "audit" / "evidence" / "onpage-summary.json").read_text())
         fresh = json.loads(json.dumps(self.onpage).replace(f":{self.port}/", ":8765/").replace(f":{self.port}\"", ":8765\""))
         for key in ("homepage", "content", "indexability", "titles", "descriptions", "h1", "images",
-                    "soft_404", "links", "key_urls"):
+                    "soft_404", "links", "key_urls", "structured_data", "probes", "llms_txt"):
             self.assertEqual(fresh[key], committed[key],
                              f"{key} differs: re-run tests/fixtures/quillmoor/build_workspace.py and commit")
         drop_ts = lambda s: {k: v for k, v in s.items() if k != "sitemaps"}
         self.assertEqual(drop_ts(fresh["sitemap"]), drop_ts(committed["sitemap"]))
+
+
+    def test_committed_robots_and_bot_verdicts_match(self) -> None:
+        ev = FIXTURE / "workspace" / "audit" / "evidence" / "json"
+        committed = {b["bot"]: (b["homepage_allowed"], b["pages_blocked"])
+                     for b in json.loads((ev / "robots-check.json").read_text())["bots"]}
+        self.assertEqual(committed, {b: (v["homepage_allowed"], v["pages_blocked"]) for b, v in self.robots.items()})
+        old = {(r["url"].split(":8765")[-1], r["bot"]): r.get("status")
+               for r in json.loads((ev / "bot-access.json").read_text())["rows"]}
+        new = {(r["url"].split(f":{self.port}")[-1], r["bot"]): r.get("status") for r in self.access}
+        self.assertEqual(old, new)
+
+
+class CrawlerEdgeCases(unittest.TestCase):
+    """Sites that broke earlier versions of the scripts."""
+
+    def serve(self, routes: dict) -> str:
+        import http.server
+        import threading
+
+        class H(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def do_GET(self):
+                status, headers, body = routes.get(self.path.split("?")[0], (404, {}, b"nope"))
+                self.send_response(status)
+                for k, v in headers.items():
+                    self.send_header(k, v.replace("{PORT}", str(self.server.server_address[1])))
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+        srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        self.addCleanup(srv.server_close)
+        self.addCleanup(srv.shutdown)
+        return f"http://127.0.0.1:{srv.server_address[1]}"
+
+    def crawl(self, start: str, *extra: str) -> tuple[Path, list[dict]]:
+        import subprocess
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        d = Path(tmp.name)
+        scripts = ROOT / "skills" / "full-site-audit" / "scripts"
+        subprocess.run([sys.executable, str(scripts / "crawl.py"), start, "--out", str(d / "crawl"), "--delay", "0", *extra],
+                       check=True, capture_output=True)
+        subprocess.run([sys.executable, str(scripts / "onpage.py"), str(d / "crawl")], check=True, capture_output=True)
+        subprocess.run([sys.executable, str(scripts / "robots_check.py"), str(d / "crawl")], check=True, capture_output=True)
+        recs = [json.loads(l) for l in (d / "crawl" / "crawl.jsonl").read_text().splitlines()]
+        return d, recs
+
+    def test_start_redirect_is_followed_and_robots_read(self) -> None:
+        html = b"<html><head><title>Home</title><body><h1>Hi</h1><p>Real words here.</p></body></html>"
+        base = self.serve({
+            "/": (301, {"Location": "/start/"}, b""),
+            "/start/": (200, {"Content-Type": "text/html"}, html),
+            "/robots.txt": (200, {"Content-Type": "text/plain"}, b"\xef\xbb\xbfUser-agent: *\nDisallow: /\n"),
+        })
+        d, recs = self.crawl(base + "/")
+        meta = json.loads((d / "crawl" / "crawl-meta.json").read_text())
+        self.assertEqual(meta["start_url"], base + "/start/")
+        home = next(r for r in recs if r["url"] == base + "/start/")
+        self.assertGreater(home["word_count"], 0)   # no </head> must not hide the body
+        self.assertFalse(home["app_shell"])
+        rc = json.loads((d / "json" / "robots-check.json").read_text())
+        self.assertFalse(next(b for b in rc["bots"] if b["bot"] == "Googlebot")["homepage_allowed"])  # BOM-safe
+
+    def test_robots_5xx_means_disallow_all(self) -> None:
+        base = self.serve({"/": (200, {"Content-Type": "text/html"}, b"<title>x</title><p>words</p>"),
+                           "/robots.txt": (503, {}, b"down")})
+        d, _ = self.crawl(base + "/")
+        rc = json.loads((d / "json" / "robots-check.json").read_text())
+        self.assertTrue(rc["robots_unreachable"])
+        self.assertFalse(next(b for b in rc["bots"] if b["bot"] == "Bingbot")["homepage_allowed"])
+
+    def test_slash_variants_are_different_urls(self) -> None:
+        page = b"<title>A</title><link rel=canonical href='/a'><p>words</p>"
+        base = self.serve({"/": (200, {"Content-Type": "text/html"}, b"<title>h</title><a href='/a/'>a</a>"),
+                           "/a/": (200, {"Content-Type": "text/html"}, page)})
+        d, _ = self.crawl(base + "/", "--no-probes")
+        s = json.loads((d / "onpage-summary.json").read_text())
+        self.assertIn(base + "/a/", [x["url"] for x in s["indexability"]["canonical"]["other"]])
 
 
 class RobotsParser(unittest.TestCase):
@@ -177,6 +260,11 @@ class RobotsParser(unittest.TestCase):
         self.assertFalse(self.verdict(txt, "Googlebot", "https://x.test/p?color=red"))
         self.assertFalse(self.verdict(txt, "Googlebot", "https://x.test/a/b.pdf"))
         self.assertTrue(self.verdict(txt, "Googlebot", "https://x.test/a/b.pdf.html"))
+
+    def test_crawl_delay_does_not_split_a_group(self) -> None:
+        txt = "User-agent: GPTBot\nCrawl-delay: 5\nUser-agent: CCBot\nDisallow: /\n"
+        self.assertFalse(self.verdict(txt, "GPTBot", "https://x.test/"))
+        self.assertFalse(self.verdict(txt, "CCBot", "https://x.test/"))
 
     def test_empty_disallow_allows_all(self) -> None:
         self.assertTrue(self.verdict("User-agent: *\nDisallow:\n", "GPTBot", "https://x.test/"))

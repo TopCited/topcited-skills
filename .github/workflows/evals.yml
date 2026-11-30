@@ -31,14 +31,17 @@ concurrency:
 
 jobs:
   evals:
+    # PRs: only same-repo PRs carrying the run-evals label, and on a "labeled" event only when
+    # that label is the one just added (other labels must not re-run a paid suite).
     if: >-
       github.event_name != 'pull_request' ||
       (contains(github.event.pull_request.labels.*.name, 'run-evals') &&
-       github.event.pull_request.head.repo.full_name == github.repository)
+       github.event.pull_request.head.repo.full_name == github.repository &&
+       (github.event.action != 'labeled' || github.event.label.name == 'run-evals'))
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:
-      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      HAS_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
       # Pin models so a model rollout isn't mistaken for a skill regression;
       # bump them deliberately and refresh evals/baseline-scores.json.
       EVAL_MODEL: ${{ vars.EVAL_MODEL || 'claude-sonnet-5-5' }}
@@ -48,18 +51,22 @@ jobs:
       RUNS: ${{ github.event.inputs.runs || '3' }}
       CASE: ${{ github.event.inputs.case || '*' }}
     steps:
+      - uses: actions/checkout@v4
+
       - name: Check for an API key
         id: key
         run: |
-          if [ -z "$ANTHROPIC_API_KEY" ]; then
+          pinned=$(python3 -c "import json;print(len(json.load(open('evals/baseline-scores.json'))['cases']))")
+          if [ "$HAS_KEY" = "true" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event_name }}" != "pull_request" ] && [ "$pinned" != "0" ]; then
+            # Once scores are pinned, a scheduled or manual run without a key must not look like a pass.
+            echo "::error::ANTHROPIC_API_KEY secret is missing or empty; the behavioral evals cannot run."
+            exit 1
+          else
             echo "::notice::ANTHROPIC_API_KEY is not set, so the behavioral evals were skipped."
             echo "enabled=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "enabled=true" >> "$GITHUB_OUTPUT"
           fi
-
-      - uses: actions/checkout@v4
-        if: steps.key.outputs.enabled == 'true'
 
       - uses: actions/setup-node@v4
         if: steps.key.outputs.enabled == 'true'
@@ -75,6 +82,8 @@ jobs:
 
       - name: Run the eval suite
         if: steps.key.outputs.enabled == 'true'
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}  # only this step sees the key
         run: |
           mkdir -p evals/results
           set +e
@@ -91,6 +100,7 @@ jobs:
       - name: Compare with the pinned baseline
         if: steps.key.outputs.enabled == 'true'
         run: |
+          set +e
           python3 scripts/eval_summary.py evals/results/ci.json \
             --baseline evals/baseline-scores.json --tolerance 0.15 >> "$GITHUB_STEP_SUMMARY"
           drift=$?

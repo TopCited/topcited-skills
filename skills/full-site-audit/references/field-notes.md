@@ -21,5 +21,5 @@
 
 ## Packaging
 - Write CommonMark-clean Markdown: a blank line before every list and table, 2-space nesting is not enough for some renderers (use 3–4 spaces). Render with a CommonMark library (markdown-it) if you publish HTML.
-- Gzip `crawl.jsonl` when it's large and commit the `.gz`.
+- When `crawl.jsonl` is too big to commit, commit `crawl.jsonl.gz`; the scripts read either. Cite the `evidence/crawl/` folder, not the file.
 - Facts go stale fast (competitors get acquired, prices change): date every number, and re-verify competitors before head-to-heads.

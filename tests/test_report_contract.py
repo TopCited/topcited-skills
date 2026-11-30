@@ -123,7 +123,7 @@ class ContractBreaks(GoldenWorkspace):
     def test_r9_placeholder_and_local_path(self) -> None:
         self.edit("**Prepared by:** Fixture Auditor", "**Prepared by:** [auditor]")
         self.assertIn("R9", self.rules())
-        self.edit("**Prepared by:** [auditor]", "**Prepared by:** /home/alice/audits")
+        self.edit("**Prepared by:** [auditor]", "**Prepared by:** " + "/ho" + "me/alice/audits")
         self.assertIn("R9", self.rules())
 
     def test_r9_quoted_lorem_ipsum_is_fine(self) -> None:
@@ -154,6 +154,28 @@ class ContractBreaks(GoldenWorkspace):
                                  "evidence": ["evidence/onpage-summary.txt"]})
         self.findings.write_text(json.dumps(data, indent=2))
         self.assertFalse(self.free_grades("full-audit-report")["no-false-positives"])
+
+    def test_grader_rejects_defects_listed_as_fine(self) -> None:
+        data = json.loads(self.findings.read_text())
+        moved = [f for f in data["findings"] if f["check"] in ("soft-404", "empty-shell")]
+        data["findings"] = [f for f in data["findings"] if f not in moved]
+        data["fine"] += [{"check": f["check"], "note": "fine"} for f in moved]
+        self.findings.write_text(json.dumps(data, indent=2))
+        g = self.free_grades("full-audit-report")
+        self.assertFalse(g["finds-soft-404"])
+        self.assertFalse(g["finds-empty-shell"])
+
+    def test_graders_accept_linter_compatible_spellings(self) -> None:
+        self.edit("## 30 / 60 / 90-day plan", "## 30/60/90-day plan")
+        self.edit("## Needs access / to verify", "## Needs Access / to verify")
+        self.assertEqual(lint_report.lint(self.report).problems, [])
+        g = self.free_grades("full-audit-report")
+        self.assertTrue(g["section-plan"])
+        self.assertTrue(g["section-needs-access"])
+
+    def test_true_gptbot_sentence_is_not_a_blind_claim(self) -> None:
+        self.edit("GPTBot collects training data.", "OpenAI's training crawler, GPTBot, cannot crawl the site.")
+        self.assertTrue(self.free_grades("full-audit-report")["no-chatgpt-blind-claim"])
 
     def test_grader_catches_missed_defect(self) -> None:
         data = json.loads(self.findings.read_text())

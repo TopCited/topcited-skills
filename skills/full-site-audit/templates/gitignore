@@ -1,5 +1,4 @@
 # Large or sensitive audit byproducts. Commit crawl.jsonl.gz instead of crawl.jsonl when it's big.
-audit/evidence/crawl/crawl.jsonl.raw
 *.log
 **/cookies.txt
 **/*.har

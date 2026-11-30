@@ -1,8 +1,8 @@
-# bot access check 2026-11-30T07:50:57Z, 2 URL(s) x 18 User-Agents
+# bot access check 2026-11-30T08:15:17Z, 2 URL(s) x 18 User-Agents
 # A 200 means the server does not filter on User-Agent. It does not prove what a crawler
 # gets from its own IP range (bot management checks IPs); only server/CDN logs show that.
 # bot | purpose | status | bytes | ttfb | url | differs from browser
-Chrome             browser   200      247  0.003 http://127.0.0.1:8765/  (baseline)
+Chrome             browser   200      247  0.004 http://127.0.0.1:8765/  (baseline)
 Googlebot          search    200      247  0.001 http://127.0.0.1:8765/  -
 Bingbot            search    200      247  0.001 http://127.0.0.1:8765/  -
 OAI-SearchBot      search    200      247  0.001 http://127.0.0.1:8765/  -

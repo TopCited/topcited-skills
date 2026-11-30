@@ -18,15 +18,15 @@ name it unprompted** (visibility), and **whether it beats named rivals**
 2. **Read every answer.** A run marked "success" can be cut off, a status
    line, a sign-in wall or a refusal. Status `complete` is your judgment
    after reading, not the tool's.
-3. **Honest denominators.** "Named in 2 of 19 usable answers", per engine,
+3. **Honest denominators.** "Named in 3 of 20 usable answers", per engine,
    with every exclusion and its reason.
 4. **One question type per topic.** Branded, non-branded and comparison
    questions answer different things; mixing them in one set blurs all three.
 5. **Brands named in the prompt don't count** as mentioned in that answer.
 6. **Verdicts are read, not inferred.** Who "wins" a head-to-head comes from
    reading the answer; mention tags and sentiment scores don't decide it.
-7. **Quote, don't paraphrase,** when the wording is the finding ("I would
-   not place a large order until …"), and attribute it to the engine.
+7. **Quote, don't paraphrase,** when the wording is the finding ("I'd wait
+   for independent reviews before ordering …"), and attribute it to the engine.
 
 ## Workflow
 
@@ -52,7 +52,8 @@ name it unprompted** (visibility), and **whether it beats named rivals**
    `sentiment` for branded): [references/reading-answers.md](references/reading-answers.md).
 6. **Count:**
    ```bash
-   python3 scripts/baseline_summary.py audit/evidence/visibility/topics.json audit/evidence/visibility/answers.jsonl
+   # B = this skill's scripts/ folder; run from the audit workspace
+   python3 $B/baseline_summary.py audit/evidence/visibility/topics.json audit/evidence/visibility/answers.jsonl
    ```
    Re-read anything it lists as SUSPECT; re-run unusable prompts once; list
    the rest as "not yet measured".

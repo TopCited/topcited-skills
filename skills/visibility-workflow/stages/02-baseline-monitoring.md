@@ -14,7 +14,8 @@ The `ai-visibility-baseline` skill
 has the prompt design (three topics, competitor selection) and the rules
 for reading and counting answers; use it alongside the steps below.
 
-1. Derive 10–20 candidate queries from the brand brief: a mix of what-they-sell
+1. Derive 10–20 candidate queries from the brand brief, grouped by what each
+   measures (see the skill above): what-they-sell
    searches ("espresso machines for home baristas"), comparison searches
    ("X vs Y"), and "best X for Y" searches. Mark each as a search query or an
    AI-assistant prompt.

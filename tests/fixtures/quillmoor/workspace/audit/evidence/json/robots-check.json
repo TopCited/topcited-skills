@@ -1,5 +1,7 @@
 {
- "robots_file": "/home/topcited-dev/topcited/topcited-skills/.claude/worktrees/feat+site-audit-skill/tests/fixtures/quillmoor/workspace/audit/evidence/crawl/text/robots.txt",
+ "robots_file": "robots.txt",
+ "robots_status": 200,
+ "robots_unreachable": false,
  "robots_found": true,
  "home": "http://127.0.0.1:8765/",
  "pages_checked": 8,

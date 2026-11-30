@@ -17,7 +17,7 @@
 
 ## How this was verified (read first)
 
-- **Every finding was checked against the live site.** One record per URL is in `evidence/crawl/crawl.jsonl` (status, headers, title, description, H1, canonical, JSON-LD, links, images, text); raw HTML is in `evidence/crawl/html/`; the summary is `evidence/onpage-summary.txt`.
+- **Every finding was checked against the live site.** One record per URL is in `evidence/crawl/` (`crawl.jsonl`: status, headers, title, description, H1, canonical, JSON-LD, links, images, text); raw HTML is in `evidence/crawl/html/`; the summary is `evidence/onpage-summary.txt`.
 - **"What a crawler sees"** means the raw HTML with no JavaScript run. GPTBot, OAI-SearchBot, ClaudeBot and PerplexityBot don't run JavaScript; Googlebot does, later and not always.
 - **Crawler access** was tested by fetching [N] pages with [N] bot User-Agents (`evidence/bot-access.txt`) and by reading robots.txt per bot (`evidence/robots-check.txt`). A 200 shows the server doesn't filter on the User-Agent string. It doesn't prove what a crawler gets from its own IP range; that needs server logs.
 - **Performance** figures are lab-only Lighthouse mobile runs in `evidence/lighthouse/`, with no real-user data. Read them as relative.

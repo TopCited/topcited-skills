@@ -61,8 +61,9 @@ Collect candidates from:
 
 Keep those that do **the same job for the same buyer**. Leave out, and write
 down why:
-- names that match common words or news (a rival called "Rogo" matches
-  "Rogoff"; "Bloomberg" matches every news citation);
+- names that match common words or sources (a rival called "Atlas" matches
+  every "atlas" in an answer; a rival named like a newspaper matches every
+  citation of that paper);
 - the engines themselves (each names itself);
 - data or content vendors when the brand is a tool, and vice versa;
 - relationships the owner hasn't confirmed (a possible parent company);
@@ -76,8 +77,8 @@ short forms) and `domains`.
 
 - No query appears in two topics.
 - Prompts are written as a buyer would type them, not as SEO keywords.
-- Avoid wording an engine reads as a different task ("AI-generated wheel
-  image" gets refused as image generation; say "a design made with an AI tool").
+- Avoid wording an engine reads as a different task ("an AI-generated logo"
+  can be refused as an image request; say "a logo made with a design tool").
 - Platforms: the assistants the brand's buyers use (ChatGPT and Gemini at
   least; Perplexity, Claude, Copilot or regional engines such as DeepSeek
   where they matter) and Google. Add Bing only if its results are on-topic.

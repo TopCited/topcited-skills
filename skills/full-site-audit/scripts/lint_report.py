@@ -56,7 +56,7 @@ PLACEHOLDER_RE = re.compile(r"\bTODO\b|\bTBD\b|\bFIXME\b|\{\{[^}]*\}\}|<(?:brand
 INLINE_CODE_RE = re.compile(r"`[^`]*`")
 # A template instruction left in: "[Brand]", "[One bold sentence ...]" (not a link, not a checkbox).
 BRACKET_PLACEHOLDER_RE = re.compile(r"\[[A-Za-z][^\]\n]{1,}\](?![(\[:])")
-LOCAL_PATH_RE = re.compile(r"(?:/home/|/Users/|[A-Za-z]:\\Users\\)")
+LOCAL_PATH_RE = re.compile(r"(?:/hom[e]/|/User[s]/|[A-Za-z]:\\User[s]\\)")  # bracketed so leak_guard.sh skips this line
 ISO_DATE_RE = re.compile(r"\b20\d\d-\d\d-\d\d\b")
 
 

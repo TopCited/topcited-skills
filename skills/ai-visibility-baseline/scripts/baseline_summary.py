@@ -14,8 +14,10 @@ Counting rules:
     you to re-read; they still count until you change their status
   - a brand named in the prompt doesn't count as mentioned in that answer
   - names match on word boundaries, case-insensitively (names of 4 characters
-    or fewer match case-sensitively), so "Rogo" doesn't match "Rogoff"
-  - mention rate = answers naming the brand / usable answers
+    or fewer match case-sensitively), so a rival called "Tern" doesn't match
+    "Western"; domains also match with a leading "www."
+  - mention rate = answers naming the brand / usable unprompted answers
+    (categories non_branded, visibility and exposure: none of them names the brand)
   - share of voice = answers naming the brand / answers-naming-any-tracked-brand
     summed over brands (an answer naming three brands counts once for each)
   - preference verdicts are never inferred: set "verdict" on the answer
@@ -42,11 +44,14 @@ VISIBILITY_CATEGORIES = {"non_branded", "visibility", "exposure"}
 
 def brand_patterns(entry: dict) -> list[re.Pattern]:
     pats = []
-    for name in [entry["name"], *entry.get("aliases", []), *entry.get("domains", [])]:
-        if not name:
-            continue
-        flags = 0 if len(name) <= 4 else re.I
-        pats.append(re.compile(r"(?<![\w.-])" + re.escape(name) + r"(?![\w-])", flags))
+    for name in [entry["name"], *entry.get("aliases", [])]:
+        if name:
+            flags = 0 if len(name) <= 4 else re.I
+            pats.append(re.compile(r"(?<![\w.-])" + re.escape(name) + r"(?![\w-])", flags))
+    for dom in entry.get("domains", []):
+        if dom:
+            bare = dom.lower().removeprefix("www.")
+            pats.append(re.compile(r"(?<![\w-])(?:www\.)?" + re.escape(bare) + r"(?![\w-])", re.I))
     return pats
 
 
@@ -174,7 +179,7 @@ def main() -> int:
 
     dest = args.out or args.answers.parent
     dest.mkdir(parents=True, exist_ok=True)
-    (dest / "baseline-summary.json").write_text(json.dumps(out, indent=1, ensure_ascii=False))
+    (dest / "baseline-summary.json").write_text(json.dumps(out, indent=1, ensure_ascii=False), encoding="utf-8")
     L = [f"# baseline summary for {own['name']} ({len(answers)} captured: {len(llm)} answers, {len(serp)} result pages)"]
     for engine, e in out["engines"].items():
         exc = ", ".join(f"{v} {k}" for k, v in e["excluded"].items()) or "none"
@@ -183,7 +188,8 @@ def main() -> int:
         L.append(f"SUSPECT 'complete' answers to re-read ({len(out['suspect'])}):")
         L += [f"   {s['engine']}: {s['why']} | {s['query'][:70]}" for s in out["suspect"]]
     v = out["visibility"]
-    L.append(f"non-branded visibility: {own['name']} named in {v['own_named']} of {v['usable_answers']} usable answers")
+    L.append(f"non-branded visibility: {own['name']} named in {v['own_named']} of {v['usable_answers']} usable "
+             "answers (prompts that don't name it)")
     for engine, r in v["by_engine"].items():
         L.append(f"   {engine}: {r['named']} of {r['usable']}")
     L.append("share of voice (answers naming each brand; brands named in the prompt excluded):")
@@ -199,7 +205,7 @@ def main() -> int:
         L.append(f"   {r['engine']}: {r['query'][:50]!r} own rank {r['own_rank'] or '-'} | top 3 {r['top3']}")
     if out["unknown_queries"]:
         L.append(f"WARNING: {len(out['unknown_queries'])} answer(s) for queries not in topics.json: {out['unknown_queries'][:5]}")
-    (dest / "baseline-summary.txt").write_text("\n".join(L) + "\n")
+    (dest / "baseline-summary.txt").write_text("\n".join(L) + "\n", encoding="utf-8")
     print("\n".join(L))
     return 0
 

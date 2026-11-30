@@ -7,7 +7,7 @@
 the same cases for any agent (Codex, a subagent, a human): run the case's
 prompt in a copy of its scaffolded workspace, then point this at the result.
 It is also how CI calibrates the graders: the golden workspace must pass and
-deliberately broken ones must fail (tests/test_eval_suite.py).
+deliberately broken ones must fail (tests/test_report_contract.py, tests/test_baseline_and_evals.py).
 
 Grader support:
   regex        target: last_message or { source: file, path } (match: contains,

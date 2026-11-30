@@ -9,8 +9,10 @@ Seeds: the start URL, every sitemap that robots.txt names (or /sitemap.xml and
 few probes (a URL that should 404, llms.txt, llms-full.txt, the http:// and
 www/bare variants of the start URL). Then it follows same-site <a href> links.
 
-Redirects are not followed: every hop is its own record, and a same-site
-Location is queued like a link. robots.txt is recorded but not obeyed (an
+Redirects of the start URL, robots.txt and sitemaps are followed (every host
+on the way joins the scope). Other redirects are not followed: every hop is
+its own record, and a same-site Location is queued like a link. Records are
+written to crawl.jsonl as they arrive. robots.txt is recorded but not obeyed (an
 audit needs to see what is blocked); keep --max-pages and --delay polite.
 
 Writes, under --out:
@@ -77,6 +79,7 @@ class PageParser(HTMLParser):
     """Collect the fields an audit needs from raw HTML."""
 
     SKIP_TEXT = {"script", "style", "noscript", "template", "svg"}
+    HEAD_TAGS = {"html", "head", "title", "meta", "link", "script", "style", "base", "noscript", "template"}
 
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
@@ -118,6 +121,8 @@ class PageParser(HTMLParser):
             self._buf, self._buf_tag = [], "jsonld"
         elif tag in ("title", "h1", "h2"):
             self._buf, self._buf_tag = [], tag
+        if "head" in self._stack and tag not in self.HEAD_TAGS:
+            self._stack.remove("head")  # <body> or body content implies </head>, which is optional
         if tag not in ("meta", "link", "img", "br", "hr", "input", "source", "wbr"):
             self._stack.append(tag)
 
@@ -228,6 +233,7 @@ class Crawler:
         self.records: list[dict] = []
         self.sitemaps: list[dict] = []
         self.sitemap_urls: list[str] = []
+        self._sitemap_seen: set[str] = set()
         self.sitemap_truncated = False
         self.opener = urllib.request.build_opener(NoRedirect)
 
@@ -247,7 +253,11 @@ class Crawler:
                 with self.opener.open(req, timeout=self.args.timeout) as r:
                     status, headers, body = r.status, dict(r.headers.items()), r.read()
             except urllib.error.HTTPError as e:
-                status, headers, body = e.code, dict(e.headers.items()), e.read() if e.fp else b""
+                status, headers = e.code, dict(e.headers.items())
+                try:
+                    body = e.read() if e.fp else b""
+                except Exception:  # truncated error bodies
+                    body = b""
             except Exception as e:  # DNS, TLS, timeout, reset
                 last_err = repr(e)[:300]
                 time.sleep(1.5 * (attempt + 1))
@@ -259,11 +269,28 @@ class Crawler:
                 except OSError:
                     pass
             if status == 429 and attempt < 2:
-                wait = min(float(headers.get("retry-after", "5") or 5), 30.0)
+                try:
+                    wait = min(float(headers.get("retry-after", "5") or 5), 30.0)
+                except ValueError:  # an HTTP-date
+                    wait = 5.0
                 time.sleep(wait)
                 continue
             return status, headers, body, int((time.monotonic() - t0) * 1000), None
         return None, {}, b"", int((time.monotonic() - t0) * 1000), last_err
+
+    def fetch_follow(self, url: str) -> tuple[str, int | None, dict, bytes, str | None, list[dict]]:
+        """Follow up to 5 redirects. Returns final URL, status, headers, body, error, and the hops."""
+        hops: list[dict] = []
+        for _ in range(6):
+            status, headers, body, _, err = self.fetch(url)
+            loc = headers.get("location")
+            if status is not None and 300 <= status < 400 and loc and len(hops) < 5:
+                nxt = urljoin(url, loc)
+                hops.append({"url": url, "status": status, "to": nxt})
+                url = nxt
+                continue
+            return url, status, headers, body, err, hops
+        return url, status, headers, body, err, hops
 
     # -- queueing -----------------------------------------------------------
     def same_site(self, url: str) -> bool:
@@ -289,16 +316,29 @@ class Crawler:
         (self.out / "text" / safe).write_bytes(body)
         return safe
 
-    def read_sitemap(self, url: str, depth: int = 0) -> None:
+    def read_sitemap(self, url: str, depth: int = 0, explicit: bool = False) -> None:
         if depth > 3 or any(s["url"] == url for s in self.sitemaps):
             return
-        status, headers, body, _, err = self.fetch(url)
+        if not explicit and not self.same_site(url):
+            self.sitemaps.append({"url": url, "status": None, "skipped": "host outside the audit's scope (add it with --host)"})
+            return
+        if len(self.sitemap_urls) >= self.args.max_pages * 4:
+            self.sitemaps.append({"url": url, "status": None, "skipped": "enough sitemap URLs already (--max-pages)"})
+            self.sitemap_truncated = True
+            return
+        final, status, headers, body, err, hops = self.fetch_follow(url)
+        if hops and not explicit and not self.same_site(final):
+            self.sitemaps.append({"url": url, "status": status, "redirects": hops,
+                                  "skipped": "redirects outside the audit's scope"})
+            return
         if body[:2] == b"\x1f\x8b":
             try:
                 body = gzip.decompress(body)
             except OSError:
                 pass
         entry = {"url": url, "status": status, "error": err, "is_index": False, "locs": 0}
+        if hops:
+            entry["redirects"] = hops
         self.sitemaps.append(entry)
         if status != 200:
             return
@@ -313,21 +353,25 @@ class Crawler:
             return
         for loc in locs:
             u = norm(loc)
-            if u not in self.sitemap_urls:
+            if u not in self._sitemap_seen:
+                self._sitemap_seen.add(u)
                 self.sitemap_urls.append(u)
 
     def discover(self) -> dict:
         robots_url = urljoin(self.start, "/robots.txt")
-        status, _, body, _, err = self.fetch(robots_url)
+        final, status, _, body, err, hops = self.fetch_follow(robots_url)
         robots = {"url": robots_url, "status": status, "error": err, "sitemaps": []}
+        if hops:
+            robots["redirects"] = hops
         if status == 200:
             robots["file"] = self.save_text("robots.txt", body)
             for line in body.decode("utf-8", errors="replace").splitlines():
                 if line.lower().startswith("sitemap:"):
                     robots["sitemaps"].append(line.split(":", 1)[1].strip())
-        sitemaps = list(self.args.sitemap) or robots["sitemaps"] or [
-            urljoin(self.start, "/sitemap.xml"), urljoin(self.start, "/sitemap_index.xml")]
-        for sm in sitemaps:
+        for sm in self.args.sitemap:
+            self.read_sitemap(sm, explicit=True)
+        for sm in (robots["sitemaps"] or [urljoin(self.start, "/sitemap.xml"),
+                                          urljoin(self.start, "/sitemap_index.xml")]) if not self.args.sitemap else []:
             self.read_sitemap(sm)
         return robots
 
@@ -385,9 +429,32 @@ class Crawler:
                 self.enqueue(target, url)
         return rec
 
+    def resolve_start(self) -> list[dict]:
+        """Follow the start URL's redirects; every host on the way is in scope."""
+        final, status, _, _, err, hops = self.fetch_follow(self.start)
+        for h in hops:
+            self.hosts.add(urlsplit(h["to"]).netloc.lower())
+        if hops:
+            print(f"start URL redirects to {final}; auditing that (hosts: {sorted(self.hosts)})", file=sys.stderr)
+            self.start = norm(final)
+        if status is None:
+            print(f"warning: start URL failed: {err}", file=sys.stderr)
+        return hops
+
+    def safe_visit(self, url: str, found_from: str) -> dict:
+        try:
+            return self.visit(url, found_from)
+        except Exception as exc:  # one bad page must not lose the crawl
+            return {"url": url, "found_from": found_from, "checked_utc": now(),
+                    "is_probe": found_from == "seed:probe", "error": f"crawler error: {exc!r}"[:300]}
+
     def run(self) -> None:
         started = now()
+        original = self.start
+        start_hops = self.resolve_start()
         robots = self.discover()
+        if start_hops:
+            self.enqueue(original, "seed:start", force=True)
         self.enqueue(self.start, "seed:home", force=True)
         for s in self.args.seed:
             self.enqueue(s, "seed:user", force=True)
@@ -400,31 +467,32 @@ class Crawler:
         for u in self.sitemap_urls[:budget]:
             if self.same_site(u):
                 self.enqueue(u, "seed:sitemap")
-        with ThreadPoolExecutor(max_workers=self.args.workers) as pool:
+        with open(self.out / "crawl.jsonl", "w", encoding="utf-8") as fh, \
+                ThreadPoolExecutor(max_workers=self.args.workers) as pool:
             while True:
                 with self.lock:
                     batch, self.queue = self.queue, []
                 if not batch:
                     break
-                for rec in pool.map(lambda item: self.visit(*item), batch):
+                for rec in pool.map(lambda item: self.safe_visit(*item), batch):
                     self.records.append(rec)
+                    fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+                    fh.flush()  # written as we go, so an interrupted crawl keeps what it fetched
                     print(f"{rec.get('status', 'ERR')} {rec['url']}", file=sys.stderr)
-        with open(self.out / "crawl.jsonl", "w", encoding="utf-8") as fh:
-            for rec in self.records:
-                fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
-        (self.out / "sitemap-urls.json").write_text(json.dumps(self.sitemap_urls, indent=1))
+        (self.out / "sitemap-urls.json").write_text(json.dumps(self.sitemap_urls, indent=1), encoding="utf-8")
         by_status: dict[str, int] = {}
         for r in self.records:
             k = str(r.get("status", "error"))
             by_status[k] = by_status.get(k, 0) + 1
         meta = {
-            "schema_version": SCHEMA_VERSION, "start_url": self.start, "hosts": sorted(self.hosts),
+            "schema_version": SCHEMA_VERSION, "start_url": self.start, "requested_url": original,
+            "start_redirects": start_hops, "hosts": sorted(self.hosts),
             "started_utc": started, "finished_utc": now(), "records": len(self.records),
             "by_status": by_status, "robots": robots, "sitemaps": self.sitemaps,
             "sitemap_urls": len(self.sitemap_urls), "sitemap_truncated": self.sitemap_truncated,
-            "args": {k: v for k, v in vars(self.args).items()},
+            "args": {k: v for k, v in vars(self.args).items() if k != "out"},
         }
-        (self.out / "crawl-meta.json").write_text(json.dumps(meta, indent=1, ensure_ascii=False))
+        (self.out / "crawl-meta.json").write_text(json.dumps(meta, indent=1, ensure_ascii=False), encoding="utf-8")
         print(f"done: {len(self.records)} records -> {self.out}/crawl.jsonl", file=sys.stderr)
 
 

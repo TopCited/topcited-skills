@@ -109,11 +109,18 @@ def main() -> int:
     fetchers = [f for f in FETCHERS if f[2] == "browser" or not wanted or f[0].lower() in wanted]
     checked = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     rows = []
+    bad_baselines = []
     for url in args.urls:
         base = None
         for token, operator, purpose, ua in fetchers:
             row = {"url": url, "bot": token, "operator": operator, "purpose": purpose, **fetch(url, ua, args.timeout)}
             if purpose == "browser":
+                if row.get("status") != 200 or row.get("challenge"):
+                    time.sleep(2)  # one retry: a timeout or a transient challenge would skew every comparison
+                    row = {**row, **fetch(url, ua, args.timeout)}
+                row["baseline_ok"] = row.get("status") == 200 and not row.get("challenge")
+                if not row["baseline_ok"]:
+                    bad_baselines.append(url)
                 base = row
             else:
                 row["differs_from_browser"] = differs(row, base or {})
@@ -121,7 +128,8 @@ def main() -> int:
             time.sleep(args.delay)
     out = Path(args.out)
     (out / "json").mkdir(parents=True, exist_ok=True)
-    (out / "json" / "bot-access.json").write_text(json.dumps({"checked_utc": checked, "rows": rows}, indent=1))
+    (out / "json" / "bot-access.json").write_text(json.dumps(
+        {"checked_utc": checked, "browser_baseline_failed": bad_baselines, "rows": rows}, indent=1), encoding="utf-8")
     lines = [
         f"# bot access check {checked}, {len(args.urls)} URL(s) x {len(fetchers)} User-Agents",
         "# A 200 means the server does not filter on User-Agent. It does not prove what a crawler",
@@ -135,7 +143,10 @@ def main() -> int:
                      f"{r.get('ttfb_s', 0):>6} {r['url']}  {diff}")
     blocked = sorted({r["bot"] for r in rows if r.get("differs_from_browser")})
     lines.append(f"# bots treated differently from the browser: {', '.join(blocked) or 'none'}")
-    (out / "bot-access.txt").write_text("\n".join(lines) + "\n")
+    if bad_baselines:
+        lines.append(f"# WARNING: the browser itself did not get a clean 200 for {bad_baselines}; comparisons on those "
+                     "URLs are meaningless. Read the status column directly, or re-run from another network.")
+    (out / "bot-access.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("\n".join(lines))
     return 0
 

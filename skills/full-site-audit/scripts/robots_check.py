@@ -27,6 +27,7 @@ from urllib.parse import unquote, urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from bots import BOTS, purpose  # noqa: E402
+from evidence_io import crawl_meta, crawl_records  # noqa: E402
 
 
 def parse(text: str) -> list[dict]:
@@ -52,8 +53,7 @@ def parse(text: str) -> list[dict]:
                 continue  # rules before any User-agent line are ignored
             if value:  # an empty Disallow means "nothing is disallowed"
                 current["rules"].append((key == "allow", value))
-        else:
-            last_was_agent = False  # Sitemap, Crawl-delay etc. don't end a group
+        # Sitemap, Crawl-delay and unknown lines neither end nor start a group.
     return groups
 
 
@@ -100,25 +100,35 @@ def main() -> int:
         ap.error("give a crawl folder or --robots")
     crawl = Path(args.crawl_dir) if args.crawl_dir else None
     robots_path = Path(args.robots) if args.robots else crawl / "text" / "robots.txt"
-    text = robots_path.read_text(encoding="utf-8", errors="replace") if robots_path.is_file() else ""
+    # utf-8-sig: a byte-order mark must not swallow the first User-agent line.
+    text = robots_path.read_text(encoding="utf-8-sig", errors="replace") if robots_path.is_file() else ""
     urls = list(args.url)
     home = None
-    if crawl and (crawl / "crawl.jsonl").is_file():
-        meta_file = crawl / "crawl-meta.json"
-        if meta_file.is_file():
-            home = json.loads(meta_file.read_text())["start_url"]
-        for line in (crawl / "crawl.jsonl").read_text(encoding="utf-8").splitlines():
-            r = json.loads(line)
-            if r.get("status") == 200 and "title" in r and not r.get("is_probe"):
-                urls.append(r["url"])
+    robots_status = 200 if text else None
+    if crawl:
+        meta = crawl_meta(crawl)
+        home = meta.get("start_url")
+        robots_status = (meta.get("robots") or {}).get("status", robots_status)
+        try:
+            for r in crawl_records(crawl):
+                if r.get("status") == 200 and "title" in r and not r.get("is_probe"):
+                    urls.append(r["url"])
+        except FileNotFoundError:
+            print(f"warning: no crawl records in {crawl}; checking the homepage only", file=sys.stderr)
     home = home or (urls[0] if urls else "/")
     urls = list(dict.fromkeys([home] + urls))
-    groups = parse(text)
+    # RFC 9309 / Google: a 5xx or 429 on robots.txt means "disallow everything" until it recovers;
+    # other 4xx mean "no restrictions".
+    unreachable = robots_status is not None and (robots_status >= 500 or robots_status == 429)
+    groups = [{"agents": ["*"], "rules": [(False, "/")]}] if unreachable else parse(text)
     star_rules = rules_for(groups, "*")[1]
 
-    result = {"robots_file": str(robots_path), "robots_found": bool(text), "home": home,
+    result = {"robots_file": robots_path.name, "robots_status": robots_status,
+              "robots_unreachable": unreachable, "robots_found": bool(text), "home": home,
               "pages_checked": len(urls), "bots": []}
-    lines = [f"# robots.txt verdicts ({'found' if text else 'NO robots.txt: everything allowed'}), "
+    state = ("UNREACHABLE (HTTP %s): crawlers treat this as disallow-all" % robots_status if unreachable
+             else "found" if text else "NO robots.txt: everything allowed")
+    lines = [f"# robots.txt verdicts ({state}), "
              f"{len(urls)} URL(s) checked", "# bot | purpose | group used | homepage | pages blocked | deciding rule"]
     for token, operator, purp, _ in BOTS:
         if purp == "browser":
@@ -137,8 +147,8 @@ def main() -> int:
                      f"{len(blocked):>4}/{len(urls):<4} {home_rule or '-'}")
     out = Path(args.out) if args.out else (crawl.parent if crawl else Path("."))
     (out / "json").mkdir(parents=True, exist_ok=True)
-    (out / "json" / "robots-check.json").write_text(json.dumps(result, indent=1))
-    (out / "robots-check.txt").write_text("\n".join(lines) + "\n")
+    (out / "json" / "robots-check.json").write_text(json.dumps(result, indent=1), encoding="utf-8")
+    (out / "robots-check.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("\n".join(lines))
     return 0
 

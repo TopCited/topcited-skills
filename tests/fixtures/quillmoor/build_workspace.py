@@ -10,7 +10,7 @@ workspace/audit/evidence/. The eval cases copy this workspace into the
 agent's sandbox, where the live site is unreachable.
 
 Run it after changing site/, serve.py or any script, then commit the result.
-tests/test_fixture_workspace.py fails when the committed workspace no longer
+tests/test_audit_scripts.py fails when the committed workspace no longer
 matches what the scripts produce.
 """
 
@@ -52,12 +52,15 @@ def build(out: Path, port: int = PORT) -> Path:
                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
         wait_up(base)
-        run = lambda *a: subprocess.run([sys.executable, *map(str, a)], check=True,
-                                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        run(SCRIPTS / "crawl.py", base, "--out", evidence / "crawl", "--delay", "0", "--workers", "2")
-        run(SCRIPTS / "onpage.py", evidence / "crawl", "--out", evidence)
-        run(SCRIPTS / "robots_check.py", evidence / "crawl", "--out", evidence)
-        run(SCRIPTS / "bot_access.py", base, base + "kettles/aurora", "--out", evidence, "--delay", "0")
+        def run(*a: object) -> None:
+            # Run from inside the workspace with relative paths, so no machine path lands in the evidence.
+            subprocess.run([sys.executable, *map(str, a)], check=True, cwd=out,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        ev = "audit/evidence"
+        run(SCRIPTS / "crawl.py", base, "--out", f"{ev}/crawl", "--delay", "0", "--workers", "2")
+        run(SCRIPTS / "onpage.py", f"{ev}/crawl", "--out", ev)
+        run(SCRIPTS / "robots_check.py", f"{ev}/crawl", "--out", ev)
+        run(SCRIPTS / "bot_access.py", base, base + "kettles/aurora", "--out", ev, "--delay", "0")
     finally:
         server.terminate()
         server.wait(timeout=5)

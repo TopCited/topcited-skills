@@ -7,7 +7,7 @@
 **Checked:** 2026-11-30, 08:10–08:12 UTC, from a local test machine.
 **Scope:**
 - Full crawl from the homepage, the one sitemap robots.txt names (9 URLs) and every same-site link: 13 records, 8 HTML pages, plus probes for a page that should 404 and for llms.txt.
-- Crawler access: robots.txt read for 19 crawlers; the homepage and the Aurora page fetched as 18 crawler User-Agents and a browser.
+- Crawler access: robots.txt read for 19 crawlers; the homepage and the Aurora page fetched as 17 crawler User-Agents and a browser.
 - Not checked: the live domain, HTTPS, Lighthouse performance and off-site presence, because this staging copy isn't public.
 - AI-visibility baseline: not run (see that section).
 
@@ -15,9 +15,9 @@
 
 ## How this was verified (read first)
 
-- **Every finding was checked against the staging site.** One record per URL is in `evidence/crawl/crawl.jsonl` (status, headers, title, description, H1, canonical, JSON-LD, links, images, text); raw HTML is in `evidence/crawl/html/`; the summary is `evidence/onpage-summary.txt`.
+- **Every finding was checked against the staging site.** One record per URL is in `evidence/crawl/` (`crawl.jsonl`: status, headers, title, description, H1, canonical, JSON-LD, links, images, text); raw HTML is in `evidence/crawl/html/`; the summary is `evidence/onpage-summary.txt`.
 - **"What a crawler sees"** means the raw HTML with no JavaScript run. GPTBot, OAI-SearchBot, ClaudeBot and PerplexityBot don't run JavaScript; Googlebot does, later and not always.
-- **Crawler access** was tested by fetching 2 pages with 18 crawler User-Agents (`evidence/bot-access.txt`) and by reading robots.txt per crawler (`evidence/robots-check.txt`). A 200 shows the server doesn't filter on the User-Agent string. It doesn't prove what a crawler gets from its own IP range; that needs server logs.
+- **Crawler access** was tested by fetching 2 pages with 17 crawler User-Agents (`evidence/bot-access.txt`) and by reading robots.txt per crawler (`evidence/robots-check.txt`). A 200 shows the server doesn't filter on the User-Agent string. It doesn't prove what a crawler gets from its own IP range; that needs server logs.
 - **Performance** was not measured: a local staging copy says nothing about real load times.
 - **Visibility baseline:** not run. No answers from any assistant were captured, so this report contains no AI-answer measurements.
 - Items we could not verify from outside are marked **needs access**. Things that are fine are reported as fine.
