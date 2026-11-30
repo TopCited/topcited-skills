@@ -126,5 +126,6 @@ The first word must be Critical, High, Medium or Low **[R5]**.
 - `check` is an ID from `scripts/checks.json` **[R10]**; several findings
   may share one.
 - `fine` lists checks that passed, by the same IDs (it backs the "What's
-  fine" bullets).
+  fine" bullets). A check is either a finding or fine, never both
+  **[R10]**.
 - `not_run` lists what you could not do and why.

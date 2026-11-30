@@ -141,6 +141,13 @@ class ContractBreaks(GoldenWorkspace):
         self.findings.unlink()
         self.assertIn("R10", self.rules())
 
+    def test_r10_check_cannot_be_finding_and_fine(self) -> None:
+        data = json.loads(self.findings.read_text())
+        data["fine"].append({"check": "waf-blocks-bot", "note": "Googlebot gets 200"})
+        self.findings.write_text(json.dumps(data))
+        msgs = [p["message"] for p in lint_report.lint(self.report).problems if p["rule"] == "R10"]
+        self.assertTrue(any("both a finding and fine" in m for m in msgs))
+
     def test_grader_catches_false_positive(self) -> None:
         data = json.loads(self.findings.read_text())
         data["findings"].append({"n": 13, "check": "images-missing-alt", "severity": "Low", "title": "x",

@@ -136,9 +136,13 @@ def lint_findings_json(res: Result, report: Path, path: Path) -> None:
                 res.add("R10", f"{path.name} finding {i}: evidence does not exist: {ev}")
         if not item.get("evidence"):
             res.add("R10", f"{path.name} finding {i}: no evidence listed")
+    failed = {i.get("check") for i in items} - {"other"}
     for item in data.get("fine") or []:
         if item.get("check") not in vocab:
             res.add("R10", f"{path.name} fine: unknown check {item.get('check')!r}")
+        elif item.get("check") in failed:
+            res.add("R10", f"{path.name}: {item.get('check')!r} is both a finding and fine; a check either "
+                           "failed or passed (use a more specific ID, or 'other', for the part that passed)")
     for item in data.get("not_run") or []:
         if not item.get("reason"):
             res.add("R10", f"{path.name} not_run {item.get('check')!r}: give a reason")
