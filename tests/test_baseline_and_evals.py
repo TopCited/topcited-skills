@@ -18,7 +18,6 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 SUMMARY = ROOT / "skills" / "ai-visibility-baseline" / "scripts" / "baseline_summary.py"

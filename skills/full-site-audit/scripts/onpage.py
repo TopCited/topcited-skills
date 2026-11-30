@@ -163,7 +163,7 @@ def main() -> int:
                    "app_shell": r.get("app_shell")} for r in probes]
     soft404 = [p for p in probe_rows if PROBE_404_MARK in p["url"] and p["status"] == 200]
     llms = {p["url"].rsplit("/", 1)[-1]: p for p in probe_rows if p["url"].endswith((".txt",))}
-    for name, p in llms.items():
+    for p in llms.values():
         p["real_file"] = p["status"] == 200 and not p.get("title")  # an HTML shell is not an llms.txt
 
     empty_shell = [r["url"] for r in pages if r.get("app_shell")]

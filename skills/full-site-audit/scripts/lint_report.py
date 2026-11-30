@@ -173,7 +173,7 @@ def lint(report: Path, findings: Path | None = None) -> Result:
     # R3 sections in order
     found: dict[str, int] = {}
     for key, pat in REQUIRED_SECTIONS:
-        for idx, (lineno, title) in enumerate(h2):
+        for idx, (_lineno, title) in enumerate(h2):
             if pat.search(title):
                 found[key] = idx
                 break
