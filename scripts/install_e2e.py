@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run the README's install steps, exactly as written, on a machine without Git.
 
-On Windows the CI workflow deletes Git before this runs. On macOS and Linux this script
+On Windows the workflow hides Git on a disposable GitHub-hosted runner. On macOS and Linux this script
 runs every command with a PATH that holds everything except Git. It then checks that:
 
   - the old `/plugin marketplace add TopCited/topcited-skills` route fails, which proves
@@ -15,9 +15,9 @@ runs every command with a PATH that holds everything except Git. It then checks 
     (keep CODEX_MCP_TOML in step with it), connects to an MCP server and sends the
     Authorization header from that block.
 
-macOS / Linux: every step gets a throwaway HOME, so your own settings are untouched.
-Windows: Claude Code, Codex and PowerShell read the real user profile, so this only
-runs when CI is set.
+Plugin and Codex configuration live in temporary directories. On macOS and Linux the
+README commands also get a temporary HOME. Windows uses the disposable runner's
+profile to exercise user-level skills and the CLI installer's persistent PATH change.
 
   MARKETPLACE_URL=<url>  install from this marketplace file instead of the README's URL
                          (a pull request tests its own url-marketplace.json)
@@ -85,20 +85,30 @@ def home_env(base: Path, name: str, path: str) -> tuple[Path, dict]:
     # PSModulePath: CI starts this from PowerShell 7, whose module path breaks Windows
     # PowerShell's own modules (Get-FileHash goes missing). Someone who opens PowerShell
     # from the Start menu gets the default path, which is what dropping it gives.
-    drop = {"CLAUDE_CONFIG_DIR", "CODEX_HOME", "PSMODULEPATH"}
+    drop = {"CLAUDE_CONFIG_DIR", "CODEX_HOME", "PSMODULEPATH", "TOPCITED_INSTALL_DIR"}
     env = {k: v for k, v in os.environ.items() if k.upper() not in drop}
+    profile = base / name
+    for directory in (".claude", ".codex", "tmp"):
+        (profile / directory).mkdir(parents=True)
+    env.update({
+        "CLAUDE_CONFIG_DIR": str(profile / ".claude"),
+        "CODEX_HOME": str(profile / ".codex"),
+        "TMPDIR": str(profile / "tmp"),
+        "PATH": path,
+    })
     if WIN:
+        local_app_data = profile / "local-app-data"
+        local_app_data.mkdir()
+        env.update({"LOCALAPPDATA": str(local_app_data), "TEMP": env["TMPDIR"], "TMP": env["TMPDIR"]})
         return Path.home(), env
-    home = base / name
-    home.mkdir()
-    return home, {**env, "HOME": str(home), "PATH": path}
-
-
-def reset_windows_profile(env: dict) -> None:
-    """Start each Windows step from a profile with no TopCited marketplace, plugin or skills."""
-    subprocess.run(["claude", "plugin", "marketplace", "remove", "topcited"], env=env, capture_output=True)
-    for d in (Path.home() / ".agents" / "skills", Path.home() / ".claude" / "plugins"):
-        shutil.rmtree(d, ignore_errors=True)
+    env.update({
+        "HOME": str(profile),
+        "XDG_CONFIG_HOME": str(profile / ".config"),
+        "XDG_DATA_HOME": str(profile / ".local" / "share"),
+        "XDG_CACHE_HOME": str(profile / ".cache"),
+        "XDG_STATE_HOME": str(profile / ".local" / "state"),
+    })
+    return profile, env
 
 
 def powershell(shell: str, script: str) -> list[str]:
@@ -134,7 +144,13 @@ def codex_request(project: Path, env: dict, method: str, params: dict) -> dict:
         sys.exit(f"FAIL Codex app server closed (or timed out) without answering {method}")
     finally:
         timer.cancel()
-        proc.kill()
+        proc.stdin.close()
+        try:
+            proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait()
+        proc.stdout.close()
 
 
 def codex_skills(project: Path, env: dict) -> dict[str, str]:
@@ -143,7 +159,7 @@ def codex_skills(project: Path, env: dict) -> dict[str, str]:
     return {s["name"]: s.get("scope") for entry in result["data"] for s in entry["skills"]}
 
 
-def codex_mcp_headers(home: Path, env: dict) -> tuple[list[str | None], list[dict]]:
+def codex_mcp_headers(project: Path, env: dict) -> tuple[list[str | None], list[dict]]:
     """Point Codex's config at a local MCP server, ask Codex for its MCP status, and return
     the Authorization headers the server received plus Codex's status for each server."""
     seen: list[str | None] = []
@@ -183,17 +199,16 @@ def codex_mcp_headers(home: Path, env: dict) -> tuple[list[str | None], list[dic
 
     server = HTTPServer(("127.0.0.1", 0), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    config = home / ".codex" / "config.toml"
-    config.parent.mkdir(exist_ok=True)
+    config = Path(env["CODEX_HOME"]) / "config.toml"
     try:
-        config.write_text(CODEX_MCP_TOML.format(url=f"http://127.0.0.1:{server.server_port}/mcp"), encoding="utf-8")
-        elsewhere = home / "codex-mcp-project"
-        elsewhere.mkdir(exist_ok=True)
-        status = codex_request(elsewhere, env, "mcpServerStatus/list", {})["data"]
+        with config.open("x", encoding="utf-8") as f:
+            f.write(CODEX_MCP_TOML.format(url=f"http://127.0.0.1:{server.server_port}/mcp"))
+        project.mkdir()
+        status = codex_request(project, env, "mcpServerStatus/list", {})["data"]
         return seen, status
     finally:
         server.shutdown()
-        config.unlink(missing_ok=True)
+        server.server_close()
 
 
 def check_skill_folder(folder: Path, what: str) -> None:
@@ -203,9 +218,12 @@ def check_skill_folder(folder: Path, what: str) -> None:
         sys.exit(f"FAIL {what}: expected {SKILLS} in {folder}, missing {missing}; it holds {listing}")
 
 
-def main() -> None:
-    if WIN and not os.environ.get("CI"):
-        sys.exit("On Windows this rewrites your real Claude Code and Codex settings, so it only runs in CI.")
+def main(base: Path) -> None:
+    if WIN and (
+        os.environ.get("GITHUB_ACTIONS") != "true"
+        or os.environ.get("INSTALL_E2E_RUNNER_ENVIRONMENT") != "github-hosted"
+    ):
+        sys.exit("The Windows install test requires a disposable GitHub-hosted runner.")
     if WIN and shutil.which("git"):
         sys.exit(f"Git is still on PATH ({shutil.which('git')}); remove it before running this.")
 
@@ -221,13 +239,10 @@ def main() -> None:
         sys.exit("README.md: the Claude Code install blocks changed; update this test with them")
     marketplace_url = os.environ.get("MARKETPLACE_URL") or README_MARKETPLACE_URL
 
-    base = Path(tempfile.mkdtemp(prefix="topcited-install-e2e-"))
     path = os.environ["PATH"] if WIN else no_git_path(base)
 
     # 1. The old route needs Git, so it must fail here.
-    home, env = home_env(base, "old-route", path)
-    if WIN:
-        reset_windows_profile(env)
+    _, env = home_env(base, "old-route", path)
     r = run(["claude", "plugin", "marketplace", "add", "TopCited/topcited-skills"], env, "old route", expect_ok=False)
     out = r.stdout + r.stderr
     if not re.search(r'Executable not found in \$PATH: "git"|ENOENT: git\b|Command .git. not found', out):
@@ -253,12 +268,16 @@ def main() -> None:
         else [("sh", lambda s: ["sh", "-c", s])]
     for shell, wrap in shells:
         home, env = home_env(base, f"download-{shell}", path)
+        skills_dir = home / ".agents" / "skills"
         if WIN:
-            reset_windows_profile(env)
-        skill_md = home / ".agents" / "skills" / SKILLS[0] / "SKILL.md"
+            for skill in SKILLS:
+                folder = skills_dir / skill
+                if folder.exists() or folder.is_symlink():
+                    sys.exit(f"FAIL {shell} download: expected a fresh profile, but {folder} already exists")
+        skill_md = skills_dir / SKILLS[0] / "SKILL.md"
         for attempt in ("first run", "second run"):
             run(wrap(ps_download if WIN else sh_download), env, f"{shell} download, {attempt}")
-            check_skill_folder(home / ".agents" / "skills", f"{shell} download, {attempt}")
+            check_skill_folder(skills_dir, f"{shell} download, {attempt}")
             if attempt == "first run":
                 fresh = skill_md.read_bytes()
                 skill_md.write_text("stale")  # the second run must replace this
@@ -271,6 +290,10 @@ def main() -> None:
         if missing := [s for s in SKILLS if seen.get(s) != "user"]:
             sys.exit(f"FAIL Codex does not list {missing} as user skills after the {shell} download; it lists {seen}")
         print(f"ok   {shell}: the download puts all three skills where Codex finds them, also on a re-run")
+        if WIN:
+            # The next shell needs a fresh install. Remove only the three skills just installed.
+            for skill in SKILLS:
+                shutil.rmtree(skills_dir / skill)
 
     # 4. The README's CLI install.
     home, env = home_env(base, "cli", path)
@@ -285,8 +308,8 @@ def main() -> None:
     print(f"ok   the CLI installs and runs: topcited {version.group(1)}")
 
     # 5. Codex with the MCP block from topcited.ai/developers.
-    home, env = home_env(base, "codex-mcp", path)
-    seen, status = codex_mcp_headers(home, {**env, "PATH": os.environ["PATH"]})
+    _, env = home_env(base, "codex-mcp", os.environ["PATH"])
+    seen, status = codex_mcp_headers(base / "codex-mcp-project", env)
     topcited = [s for s in status if s["name"] == "topcited"]
     if not topcited or topcited[0].get("toolsError") or "ping" not in (topcited[0].get("tools") or {}):
         sys.exit(f"FAIL Codex could not use the MCP block: {topcited or status}")
@@ -294,9 +317,7 @@ def main() -> None:
         sys.exit(f"FAIL Codex sent the wrong Authorization header(s): {seen}")
     print("ok   Codex reads the MCP block, connects, and sends its Authorization header")
 
-    if not WIN:
-        shutil.rmtree(base, ignore_errors=True)
-
 
 if __name__ == "__main__":
-    main()
+    with tempfile.TemporaryDirectory(prefix="topcited-install-e2e-") as temp:
+        main(Path(temp))

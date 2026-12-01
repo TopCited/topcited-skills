@@ -1,8 +1,8 @@
 name: install-e2e
 
-# Runs the README's install steps, exactly as written, with no Git on the machine:
-# Claude Code (plugin), Codex and other agents (download), and the CLI. Windows gets
-# Git deleted; on macOS and Linux the script hides it from PATH. See scripts/install_e2e.py.
+# Runs the README's install steps with Git unavailable. Windows requires a
+# disposable runner because the test hides system Git and runs the CLI installer,
+# which writes to the Windows user's persistent PATH.
 on:
   pull_request:
     paths:
@@ -39,47 +39,57 @@ jobs:
       # use the URL in the README.
       MARKETPLACE_URL: ${{ github.event_name == 'pull_request' && format('https://raw.githubusercontent.com/{0}/{1}/.claude-plugin/url-marketplace.json', github.event.pull_request.head.repo.full_name, github.event.pull_request.head.sha) || '' }}
     steps:
+      - name: Require a disposable Windows runner
+        if: runner.os == 'Windows' && runner.environment != 'github-hosted'
+        shell: pwsh
+        run: throw 'The Windows install test requires a GitHub-hosted runner.'
+
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
 
-      - name: Delete Git (Windows)
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          Rename-Item 'C:\Program Files\Git' 'Git.removed'
-          $path = ($env:Path -split ';' | Where-Object { $_ -and -not (Test-Path (Join-Path $_ 'git.exe')) }) -join ';'
-          "PATH=$path" >> $env:GITHUB_ENV
-
-      - name: Install Claude Code and Codex (Windows)
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          if (Get-Command git -ErrorAction SilentlyContinue) { throw 'Git is still on PATH' }
-          irm https://claude.ai/install.ps1 | iex
-          "$HOME\.local\bin" >> $env:GITHUB_PATH
-          npm install -g @openai/codex
-
-      - name: Install Claude Code and Codex (macOS, Linux)
-        if: runner.os != 'Windows'
-        shell: bash
-        run: |
-          curl -fsSL https://claude.ai/install.sh | bash
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-          npm install -g @openai/codex
-
       - name: Install as the README says, without Git (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
-        run: python scripts/install_e2e.py
+        env:
+          INSTALL_E2E_RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: |
+          $tools = Join-Path $env:RUNNER_TEMP "topcited-install-e2e-$([guid]::NewGuid())"
+          $gitMoved = $false
+          try {
+            New-Item -ItemType Directory -Path $tools | Out-Null
+            $env:TEMP = $tools
+            $env:TMP = $tools
+            Rename-Item 'C:\Program Files\Git' 'Git.removed'
+            $gitMoved = $true
+            $env:Path = ($env:Path -split ';' | Where-Object { $_ -and -not (Test-Path (Join-Path $_ 'git.exe')) }) -join ';'
+            if (Get-Command git -ErrorAction SilentlyContinue) { throw 'Git is still on PATH' }
+
+            irm https://claude.ai/install.ps1 | iex
+            npm install --prefix "$tools" --cache "$tools\npm-cache" --no-package-lock @openai/codex
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $env:Path = "$HOME\.local\bin;$tools\node_modules\.bin;$env:Path"
+            python scripts/install_e2e.py
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          } finally {
+            # actions/checkout's cleanup runs Git.
+            if ($gitMoved) { Rename-Item 'C:\Program Files\Git.removed' 'Git' }
+            if (Test-Path $tools) { Remove-Item -Recurse -Force $tools }
+          }
 
       - name: Install as the README says, without Git (macOS, Linux)
         if: runner.os != 'Windows'
         shell: bash
-        run: python3 scripts/install_e2e.py
+        run: |
+          job_dir=$(mktemp -d "$RUNNER_TEMP/topcited-install-e2e.XXXXXX")
+          trap 'rm -rf -- "$job_dir"' EXIT
+          export HOME="$job_dir/home" TMPDIR="$job_dir/tmp"
+          export CLAUDE_CONFIG_DIR="$HOME/.claude"
+          export XDG_CONFIG_HOME="$HOME/.config" XDG_DATA_HOME="$HOME/.local/share"
+          export XDG_CACHE_HOME="$HOME/.cache" XDG_STATE_HOME="$HOME/.local/state"
+          mkdir -p "$HOME" "$TMPDIR" "$job_dir/tools"
 
-      # actions/checkout's cleanup runs Git.
-      - name: Put Git back (Windows)
-        if: always() && runner.os == 'Windows'
-        shell: pwsh
-        run: if (Test-Path 'C:\Program Files\Git.removed') { Rename-Item 'C:\Program Files\Git.removed' 'Git' }
+          curl -fsSL https://claude.ai/install.sh | bash
+          npm install --prefix "$job_dir/tools" --cache "$job_dir/npm-cache" --no-package-lock @openai/codex
+          export PATH="$HOME/.local/bin:$job_dir/tools/node_modules/.bin:$PATH"
+          python3 scripts/install_e2e.py
