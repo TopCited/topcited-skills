@@ -7,9 +7,9 @@ time**, a site-audit crawl, and content recommendations. It needs a TopCited acc
 operations spend T-coins; `topcited usage` (free) shows the balance and
 <https://topcited.ai/pricing> lists current plans.
 
-Which platforms it can monitor today: ChatGPT, Gemini, Grok and DeepSeek among the AI
-assistants, and Google, Bing, Brave and Baidu among search engines. Claude and Perplexity are
-not monitored platforms; don't promise them. The authoritative list is in
+Which platforms it can monitor: the AI assistants ChatGPT, Gemini, Grok and Perplexity,
+and the search engines Google, Bing, Brave and Baidu. Claude is not a monitored platform;
+don't promise it. The values the CLI takes are in
 [monitoring.md](../../topcited-api/references/monitoring.md).
 
 ## Rules
