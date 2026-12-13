@@ -54,8 +54,8 @@ by relative path, so they need to sit as siblings.
 | Client-ready report | `topcited-api` | Yes | 10 T-coins each |
 | Run the whole eight-stage engagement | `visibility-workflow` | Yes | the sum of the steps it uses |
 
-TopCited monitors ChatGPT, Gemini, Grok and DeepSeek among the AI assistants, and Google, Bing,
-Brave and Baidu among the search engines. It does not monitor Claude or Perplexity.
+TopCited monitors the AI assistants ChatGPT, Gemini, Grok and Perplexity, and the search
+engines Google, Bing, Brave and Baidu. It does not monitor Claude.
 
 Where the numbers come from: the per-feature guides under
 [`skills/topcited-api/references/`](skills/topcited-api/references) and the workflow stages;
