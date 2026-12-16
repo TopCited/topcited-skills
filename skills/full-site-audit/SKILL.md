@@ -67,7 +67,10 @@ workspace root; `S` is this skill's `scripts/` folder.
 5. **Universal checks the scripts don't do** — rendering vs raw HTML,
    standard files, DNS/TLS/headers/compression, lab performance, on-site
    entity, off-site entity and trust, brand searches. How, and the evidence
-   file each produces: [references/checks.md](references/checks.md).
+   file each produces: [references/checks.md](references/checks.md). No
+   browser where you run (a hosted agent, CI)? Each browser check there has a
+   no-browser route; use it, or record the check as *not run*. Never drop one
+   silently.
 6. **Situational checks** when their trigger shows up in the evidence (SPA
    shell, multi-language, per-UA differences, regulated catalogue, agent or
    developer product, app product, reviews gallery …): same file, trigger

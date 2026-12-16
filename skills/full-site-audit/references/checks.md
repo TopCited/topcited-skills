@@ -57,6 +57,25 @@ the crawl's `word_count`. Save screenshots and `screenshots/rendered.json`
 (title, rendered text length, console errors, failed requests). A big gap
 confirms `empty-shell`; no gap and 0 words means the page is really empty.
 
+**No browser** (a hosted agent, CI, a locked-down machine): TopCited's URL
+analysis renders the page in its own browser and compares it with the raw
+HTML. It costs 1 T-coin per URL, so say so and keep to 3–5 templates (see the
+`topcited-api` skill, URL analysis):
+
+```bash
+topcited api -X POST seo/analyze -d '{"url": "https://www.example.com/pricing"}'   # note analysis_id
+topcited api seo/analyses/<analysis_id>   # repeat until ai_visibility.status is done or error
+```
+
+Save each final response to `render/<page>.json`. Read
+`ai_visibility.verdict` (`verdict`: visible / not_visible / blocked, and
+`hidden_pct`) and `ai_visibility.signal_visibility`: `words` that is `hidden`
+or `understated` confirms `empty-shell`; any other `hidden` or `placeholder`
+signal (title, H1, canonical, JSON-LD, links) is content only a JavaScript
+browser gets. This route has no screenshots, so "How this was verified" names
+TopCited's renderer instead. No TopCited account either: rendering is *not run*
+(`findings.json → not_run`).
+
 ### Standard files — U
 Fetch and save to `wellknown/`: `robots.txt`, `llms.txt`, `llms-full.txt`,
 `sitemap.xml`, `/.well-known/security.txt`, `/.well-known/ai-catalog.json`,
@@ -91,6 +110,23 @@ Report Performance, FCP, LCP, TBT, CLS and name the cause from the JSON.
 Lab numbers are relative; say there is no field data unless you have it.
 Check ID: `slow-pages`.
 
+**No browser:** the PageSpeed Insights API runs Lighthouse on Google's servers.
+It needs a Google API key with the PageSpeed Insights API enabled (free, from
+the Google Cloud console); calls without one are refused (HTTP 429, a daily
+quota of 0, checked 2026-12-16).
+
+```bash
+curl -s "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=<url-encoded>&strategy=mobile&category=performance&key=$PAGESPEED_API_KEY" \
+  -o audit/evidence/lighthouse/<page>-mobile-psi.json
+```
+
+Report `lighthouseResult.lighthouseVersion` (Google's, not one you pinned),
+the performance score and FCP, LCP, TBT and CLS from `lighthouseResult.audits`.
+`loadingExperience` and `originLoadingExperience` carry real-user Chrome UX
+Report data when the site has enough traffic: report those as field data,
+which a local run never has. No key and no browser: lab performance is
+*not run*.
+
 ### Structured data and on-site entity — U
 From the crawl's JSON-LD (`onpage-summary.json → structured_data`).
 
@@ -115,7 +151,10 @@ preview build, schema and third-party listings.
 ### Off-site entity and trust — U
 Search the bare brand, brand + category, the domain, and the legal name (a
 real browser, signed out; save screenshots or result lists under
-`visibility/serp/`). Look for review platforms (Trustpilot, Google, G2, App
+`visibility/serp/`). No browser: put these searches in the baseline as search
+keywords and take the result lists from TopCited's Google/Bing monitoring.
+A web-search tool is fine for finding reviews, press and listings, but its
+order is not a search engine's ranking, so never report a rank from it. Look for review platforms (Trustpilot, Google, G2, App
 Store), press, directories, Reddit/forums, and official social profiles.
 
 | What to look for | Check ID |

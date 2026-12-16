@@ -10,7 +10,8 @@ Audit workspace for **[Brand]** ([domain]): [one paragraph: who the company is, 
 | `audit/evidence/` | `onpage-summary.{txt,json}`, `pages.csv`, `robots-check.txt`, `bot-access.txt`, `agent-and-offsite-checks.txt`, `json/` |
 | `audit/evidence/wellknown/` | robots.txt, llms.txt, sitemaps, `.well-known/*` as served |
 | `audit/evidence/screenshots/` | Desktop and mobile renders, `rendered.json` |
-| `audit/evidence/lighthouse/` | Lighthouse mobile JSON per page |
+| `audit/evidence/render/` | No-browser route: TopCited URL analyses (rendered vs raw HTML), one JSON per page |
+| `audit/evidence/lighthouse/` | Lighthouse mobile JSON per page (`*-psi.json` when run through PageSpeed Insights) |
 | `audit/evidence/visibility/` | Baseline: `topics.json`, `answers.jsonl`, SERP captures, `baseline-summary.txt` |
 
 Re-run (from the workspace root; `S` = the full-site-audit skill's `scripts/` folder):
