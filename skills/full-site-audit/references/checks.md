@@ -59,40 +59,50 @@ confirms `empty-shell`; no gap and 0 words means the page is really empty.
 
 **No browser** (a hosted agent, CI, a locked-down machine): TopCited's URL
 analysis renders the page in its own browser and compares it with the raw
-HTML (see the `topcited-api` skill, URL analysis). It costs 1 T-coin per URL,
-so say so first and keep to the homepage and 3–5 key templates. Each analysis
-is also saved to the account's Site Audit history under its active brand; tell
-the requester when the site isn't theirs.
+HTML (see the `topcited-api` skill, URL analysis; these endpoints are not in
+the public API spec, so they may change). It costs 1 T-coin per URL, so say so
+first and keep to the homepage and 3–5 key templates. Each analysis is also
+saved to the account's Site Audit history under its active brand; tell the
+requester when the site isn't theirs.
 
 ```bash
 topcited api -X POST seo/analyze -d '{"url": "https://www.example.com/pricing"}'   # note analysis_id
-# poll every 15 s for up to 5 minutes, then save the final response
-for i in $(seq 20); do
+# poll every 12 s for up to ~2 minutes; still pending? run the loop again
+for i in $(seq 8); do
   topcited api seo/analyses/<analysis_id> > audit/evidence/render/<page>.json
-  jq -e '.ai_visibility.status != "pending"' audit/evidence/render/<page>.json >/dev/null && break
-  sleep 15
+  python3 -c 'import json,sys; sys.exit(json.load(open(sys.argv[1]))["ai_visibility"]["status"] == "pending")' \
+    audit/evidence/render/<page>.json && break
+  sleep 12
 done
 ```
 
-On `error`, retry once with `topcited api -X POST seo/analyses/<analysis_id>/ai-visibility`
-(free, though a hosted agent may still ask the user to approve it), then give
-up: rendering is *not run* for that page, with the error as the reason. Read:
+If the POST times out, the T-coin may already be spent: look for the analysis
+with `topcited api seo/analyses -f url=<url>` before posting again. Give up
+after about 5 minutes of `pending`. On `error`, retry once with
+`topcited api -X POST seo/analyses/<analysis_id>/ai-visibility` (free, though a
+hosted agent may still ask the user to approve it), then stop: rendering is
+*not run* for that page, with the error as the reason. Read:
 
-- `ai_visibility.verdict`: `verdict` (visible / not_visible / blocked) and
-  `hidden_pct`;
+- `ai_visibility.verdict`: `verdict` and `hidden_pct`. `blocked` means the
+  renderer couldn't load the page, so rendering is *not run* for it, not a
+  finding;
 - `ai_visibility.signal_visibility`, one state per signal (`title`,
   `meta_description`, `canonical`, `author`, `json_ld`, `h1`, `headings`,
-  `words`, `internal_links`, `images`). `visible` means the raw HTML has it and
-  `missing` means neither view does. Any other state (`hidden`, `placeholder`,
-  `understated`) means the browser shows something the raw HTML lacks, or
-  materially more of it. Which of the three you get follows TopCited's scoring,
-  not the size of the gap, so don't read more into it.
+  `words`, `internal_links`, `images`); `null` on a finished analysis means the
+  render couldn't be measured (*not run*). `visible` means the raw HTML has it
+  and `missing` means neither view does. Any other state (`hidden`,
+  `placeholder`, `understated`) means the browser shows something the raw HTML
+  lacks, or materially more of it; which of the three follows TopCited's
+  scoring, not the size of the gap. The counts (`words`, `headings`,
+  `internal_links`, `images`) stay `visible` unless the gap is material: for
+  `words`, at least 150 more words and twice as many.
 
 `empty-shell` is confirmed when the crawl's `word_count` for the page is 0 (or
-close) and `words` is not `visible`, or when the verdict is `not_visible`. A
+close) and either `words` is not `visible` or the verdict is `not_visible`. A
 page whose raw HTML has real text and whose `words` is not `visible` is partly
-JavaScript-loaded: report that, not an empty shell. 0 words and `words`
-`visible` means the page is really empty.
+JavaScript-loaded: report that, not an empty shell. Call a page really empty
+only when the raw HTML has no words, `words` is `visible` and the verdict is
+`visible`.
 
 This route has no screenshots, so "How this was verified" names TopCited's
 renderer instead. No TopCited account either: rendering is *not run*
@@ -183,18 +193,25 @@ real browser, signed out; save screenshots or result lists under
 `visibility/serp/`).
 
 No browser: when the audited site is the account's active brand (`topcited
-brand show`), TopCited's Google/Bing monitoring can run these searches. Create
-the set with `--manual`, or it runs, and charges, every day:
+brand show`), TopCited's Google/Bing monitoring can run these searches. The
+public API can't delete a query set, so the set stays in the account and its
+keywords join the brand's monitoring totals: say so, and reuse the set if
+`topcited monitor sets list` already has one. Create it with `--manual`, or it
+runs, and charges, every day:
 
 ```bash
 topcited monitor sets create "<Brand> brand searches" -p google -p bing \
   --type search_keyword --manual -q "<brand>" -q "<brand> <category>" -q "<domain>"
-topcited monitor run "<Brand> brand searches" --dry-run   # the cost; then again with --yes
+topcited monitor run "<Brand> brand searches" --dry-run
+topcited monitor run "<Brand> brand searches" --wait --yes
 ```
 
-The public API returns no result lists, only the brand's rank and mention rate
-per keyword (`topcited api monitoring/metrics/per-query`) and which tracked
-competitors appeared (`topcited api monitoring/gaps`). Report those as
+The dry run prints the cost; say it before the real run.
+
+The public API returns no result lists. Per keyword it gives the brand's rank
+and mention rate (`topcited api monitoring/metrics/per-query -f query_set_id=<set id>`)
+and, where the brand was absent, which tracked competitors appeared
+(`topcited api monitoring/gaps -f query_set_id=<set id>`). Report those as
 TopCited-computed, keep them out of `answers.jsonl` (a search line there needs
 its `results`), and support `search-results-owned-by-others` only through
 tracked competitors; who else owns the results is *not run*. For any other
