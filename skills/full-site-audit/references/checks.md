@@ -66,23 +66,33 @@ the requester when the site isn't theirs.
 
 ```bash
 topcited api -X POST seo/analyze -d '{"url": "https://www.example.com/pricing"}'   # note analysis_id
-topcited api seo/analyses/<analysis_id>   # every ~15 s, for up to 5 minutes
+# poll every 15 s for up to 5 minutes, then save the final response
+for i in $(seq 20); do
+  topcited api seo/analyses/<analysis_id> > audit/evidence/render/<page>.json
+  jq -e '.ai_visibility.status != "pending"' audit/evidence/render/<page>.json >/dev/null && break
+  sleep 15
+done
 ```
 
-Stop polling when `ai_visibility.status` is `done` or `error`. On `error`, retry
-once with `topcited api -X POST seo/analyses/<analysis_id>/ai-visibility` (free),
-then give up: rendering is *not run* for that page, with the error as the
-reason. Save each final response to `render/<page>.json` and read:
+On `error`, retry once with `topcited api -X POST seo/analyses/<analysis_id>/ai-visibility`
+(free, though a hosted agent may still ask the user to approve it), then give
+up: rendering is *not run* for that page, with the error as the reason. Read:
 
 - `ai_visibility.verdict`: `verdict` (visible / not_visible / blocked) and
   `hidden_pct`;
 - `ai_visibility.signal_visibility`, one state per signal (`title`,
   `meta_description`, `canonical`, `author`, `json_ld`, `h1`, `headings`,
-  `words`, `internal_links`, `images`). `hidden` or `placeholder` means only a
-  JavaScript browser gets it; `hidden` on `words` confirms `empty-shell`.
-  `understated` (counts: `words`, `headings`, `internal_links`, `images`) means
-  the raw HTML has some but the browser shows materially more: report it as
-  partly JavaScript-loaded content, not as an empty shell.
+  `words`, `internal_links`, `images`). `visible` means the raw HTML has it and
+  `missing` means neither view does. Any other state (`hidden`, `placeholder`,
+  `understated`) means the browser shows something the raw HTML lacks, or
+  materially more of it. Which of the three you get follows TopCited's scoring,
+  not the size of the gap, so don't read more into it.
+
+`empty-shell` is confirmed when the crawl's `word_count` for the page is 0 (or
+close) and `words` is not `visible`, or when the verdict is `not_visible`. A
+page whose raw HTML has real text and whose `words` is not `visible` is partly
+JavaScript-loaded: report that, not an empty shell. 0 words and `words`
+`visible` means the page is really empty.
 
 This route has no screenshots, so "How this was verified" names TopCited's
 renderer instead. No TopCited account either: rendering is *not run*
@@ -132,6 +142,10 @@ curl -s "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=<url-enc
   -o audit/evidence/lighthouse/<page>-mobile-psi.json
 ```
 
+The key goes in the environment (`PAGESPEED_API_KEY`), never in a chat message
+or an evidence file, and is restricted to the PageSpeed Insights API: an agent
+can read anything in its environment.
+
 A response without `lighthouseResult` is an error (quota, bad key, unreachable
 page): keep its `error.message` as the reason and record the page as *not run*;
 don't cite the file as a measurement. Otherwise report
@@ -166,16 +180,29 @@ preview build, schema and third-party listings.
 ### Off-site entity and trust — U
 Search the bare brand, brand + category, the domain, and the legal name (a
 real browser, signed out; save screenshots or result lists under
-`visibility/serp/`). No browser: TopCited's Google/Bing monitoring can run
-these as search keywords (credits per keyword and engine; `--dry-run` first),
-but the public API returns no result lists, only the brand's rank and mention
-rate per keyword (`topcited api monitoring/metrics/per-query`) and which
-tracked competitors appeared (`topcited api monitoring/gaps`). Report those as
+`visibility/serp/`).
+
+No browser: when the audited site is the account's active brand (`topcited
+brand show`), TopCited's Google/Bing monitoring can run these searches. Create
+the set with `--manual`, or it runs, and charges, every day:
+
+```bash
+topcited monitor sets create "<Brand> brand searches" -p google -p bing \
+  --type search_keyword --manual -q "<brand>" -q "<brand> <category>" -q "<domain>"
+topcited monitor run "<Brand> brand searches" --dry-run   # the cost; then again with --yes
+```
+
+The public API returns no result lists, only the brand's rank and mention rate
+per keyword (`topcited api monitoring/metrics/per-query`) and which tracked
+competitors appeared (`topcited api monitoring/gaps`). Report those as
 TopCited-computed, keep them out of `answers.jsonl` (a search line there needs
 its `results`), and support `search-results-owned-by-others` only through
-tracked competitors; who else owns the results is *not run*. A web-search tool
-is fine for finding reviews, press and listings, but its order is not a search
-engine's ranking, so never report a rank from it. Look for review platforms (Trustpilot, Google, G2, App
+tracked competitors; who else owns the results is *not run*. For any other
+site the numbers would be about the wrong brand: brand searches are *not run*.
+A web-search tool is fine for finding reviews, press and listings, but its
+order is not a search engine's ranking, so never report a rank from it.
+
+Look for review platforms (Trustpilot, Google, G2, App
 Store), press, directories, Reddit/forums, and official social profiles.
 
 | What to look for | Check ID |
