@@ -68,8 +68,9 @@ workspace root; `S` is this skill's `scripts/` folder.
    standard files, DNS/TLS/headers/compression, lab performance, on-site
    entity, off-site entity and trust, brand searches. How, and the evidence
    file each produces: [references/checks.md](references/checks.md). No
-   browser where you run (a hosted agent, CI)? Each browser check there has a
-   no-browser route; use it, or record the check as *not run*. Never drop one
+   browser where you run (a hosted agent, CI)? Rendering, lab performance and
+   brand searches have a no-browser route there; any other browser step
+   (a rendered crawl, switching languages) is *not run*. Never drop a check
    silently.
 6. **Situational checks** when their trigger shows up in the evidence (SPA
    shell, multi-language, per-UA differences, regulated catalogue, agent or

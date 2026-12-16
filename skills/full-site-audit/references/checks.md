@@ -59,21 +59,33 @@ confirms `empty-shell`; no gap and 0 words means the page is really empty.
 
 **No browser** (a hosted agent, CI, a locked-down machine): TopCited's URL
 analysis renders the page in its own browser and compares it with the raw
-HTML. It costs 1 T-coin per URL, so say so and keep to 3–5 templates (see the
-`topcited-api` skill, URL analysis):
+HTML (see the `topcited-api` skill, URL analysis). It costs 1 T-coin per URL,
+so say so first and keep to the homepage and 3–5 key templates. Each analysis
+is also saved to the account's Site Audit history under its active brand; tell
+the requester when the site isn't theirs.
 
 ```bash
 topcited api -X POST seo/analyze -d '{"url": "https://www.example.com/pricing"}'   # note analysis_id
-topcited api seo/analyses/<analysis_id>   # repeat until ai_visibility.status is done or error
+topcited api seo/analyses/<analysis_id>   # every ~15 s, for up to 5 minutes
 ```
 
-Save each final response to `render/<page>.json`. Read
-`ai_visibility.verdict` (`verdict`: visible / not_visible / blocked, and
-`hidden_pct`) and `ai_visibility.signal_visibility`: `words` that is `hidden`
-or `understated` confirms `empty-shell`; any other `hidden` or `placeholder`
-signal (title, H1, canonical, JSON-LD, links) is content only a JavaScript
-browser gets. This route has no screenshots, so "How this was verified" names
-TopCited's renderer instead. No TopCited account either: rendering is *not run*
+Stop polling when `ai_visibility.status` is `done` or `error`. On `error`, retry
+once with `topcited api -X POST seo/analyses/<analysis_id>/ai-visibility` (free),
+then give up: rendering is *not run* for that page, with the error as the
+reason. Save each final response to `render/<page>.json` and read:
+
+- `ai_visibility.verdict`: `verdict` (visible / not_visible / blocked) and
+  `hidden_pct`;
+- `ai_visibility.signal_visibility`, one state per signal (`title`,
+  `meta_description`, `canonical`, `author`, `json_ld`, `h1`, `headings`,
+  `words`, `internal_links`, `images`). `hidden` or `placeholder` means only a
+  JavaScript browser gets it; `hidden` on `words` confirms `empty-shell`.
+  `understated` (counts: `words`, `headings`, `internal_links`, `images`) means
+  the raw HTML has some but the browser shows materially more: report it as
+  partly JavaScript-loaded content, not as an empty shell.
+
+This route has no screenshots, so "How this was verified" names TopCited's
+renderer instead. No TopCited account either: rendering is *not run*
 (`findings.json → not_run`).
 
 ### Standard files — U
@@ -120,8 +132,11 @@ curl -s "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=<url-enc
   -o audit/evidence/lighthouse/<page>-mobile-psi.json
 ```
 
-Report `lighthouseResult.lighthouseVersion` (Google's, not one you pinned),
-the performance score and FCP, LCP, TBT and CLS from `lighthouseResult.audits`.
+A response without `lighthouseResult` is an error (quota, bad key, unreachable
+page): keep its `error.message` as the reason and record the page as *not run*;
+don't cite the file as a measurement. Otherwise report
+`lighthouseResult.lighthouseVersion` (Google's, not one you pinned), the
+performance score and FCP, LCP, TBT and CLS from `lighthouseResult.audits`.
 `loadingExperience` and `originLoadingExperience` carry real-user Chrome UX
 Report data when the site has enough traffic: report those as field data,
 which a local run never has. No key and no browser: lab performance is
@@ -151,10 +166,16 @@ preview build, schema and third-party listings.
 ### Off-site entity and trust — U
 Search the bare brand, brand + category, the domain, and the legal name (a
 real browser, signed out; save screenshots or result lists under
-`visibility/serp/`). No browser: put these searches in the baseline as search
-keywords and take the result lists from TopCited's Google/Bing monitoring.
-A web-search tool is fine for finding reviews, press and listings, but its
-order is not a search engine's ranking, so never report a rank from it. Look for review platforms (Trustpilot, Google, G2, App
+`visibility/serp/`). No browser: TopCited's Google/Bing monitoring can run
+these as search keywords (credits per keyword and engine; `--dry-run` first),
+but the public API returns no result lists, only the brand's rank and mention
+rate per keyword (`topcited api monitoring/metrics/per-query`) and which
+tracked competitors appeared (`topcited api monitoring/gaps`). Report those as
+TopCited-computed, keep them out of `answers.jsonl` (a search line there needs
+its `results`), and support `search-results-owned-by-others` only through
+tracked competitors; who else owns the results is *not run*. A web-search tool
+is fine for finding reviews, press and listings, but its order is not a search
+engine's ranking, so never report a rank from it. Look for review platforms (Trustpilot, Google, G2, App
 Store), press, directories, Reddit/forums, and official social profiles.
 
 | What to look for | Check ID |
