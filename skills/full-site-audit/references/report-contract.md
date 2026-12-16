@@ -27,7 +27,8 @@ audit/evidence/...                    everything the report cites
    naming evidence files. Always include: "what a crawler sees" means raw
    HTML without JavaScript; the User-Agent caveat (a 200 for a spoofed UA
    doesn't prove what the real crawler gets from its IP range — that needs
-   server logs); performance is lab-only; how the baseline was collected and
+   server logs); performance is lab-only (unless PageSpeed Insights returned
+   real-user data, which is then named as such); how the baseline was collected and
    that every answer was read by hand; "Items we could not verify from
    outside are marked **needs access**. Things that are fine are reported as
    fine."
@@ -59,7 +60,7 @@ audit/evidence/...                    everything the report cites
      monthly against named competitors.
 8. `## Needs access / to verify` **[R3]** — always last. Search Console,
    server/CDN logs for verified bots, facts only the owner knows, what was
-   sampled, field performance data, unmeasured prompts.
+   sampled, field performance data (when none was available), unmeasured prompts.
 
 Extra `##` sections (competitor research, a topic baseline, a security
 incident) go between 6 and 7.
