@@ -206,7 +206,8 @@ topcited monitor run "<Brand> brand searches" --dry-run
 topcited monitor run "<Brand> brand searches" --wait --yes
 ```
 
-The dry run prints the cost; say it before the real run.
+The dry run's `estimate_tcoins` is the cost of the run; say it before the real
+run.
 
 The public API returns no result lists. Per keyword it gives the brand's rank
 and mention rate (`topcited api monitoring/metrics/per-query -f query_set_id=<set id>`)
