@@ -42,7 +42,7 @@ the active brand's set wins.
 
 ## Things `--help` won't tell you
 - **Platforms and query types.** `-p` takes `chatgpt`, `gemini`, `grok`,
-  `google`, `bing`, `brave`, `deepseek`, `baidu_search`; pass at least one.
+  `perplexity`, `google`, `bing`, `brave`, `deepseek`, `baidu_search`; pass at least one.
   `--type` routes each query: `llm_prompt` (AI assistants, the default),
   `search_keyword` (search engines), `universal` (both). A query only runs on
   the platforms its type routes to.

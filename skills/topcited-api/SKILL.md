@@ -6,7 +6,10 @@ description: Drive a TopCited account with the `topcited` CLI — brands, compet
 # TopCited CLI
 
 TopCited measures and improves how visible a brand is in search engines (SEO) and
-in AI assistants like ChatGPT, Claude, Gemini and Perplexity (GEO). The `topcited`
+in AI assistants (GEO). Monitoring covers the AI assistants ChatGPT, Gemini, Grok
+and Perplexity, and the search engines Google, Bing, Brave and Baidu (the `-p` values
+are in [monitoring.md](references/monitoring.md)). Claude is not a monitored platform,
+so don't promise tracking on it. The `topcited`
 CLI is how an agent drives it: task-level verbs for the common work, JSON output,
 stable exit codes, and `topcited api` for everything else.
 
